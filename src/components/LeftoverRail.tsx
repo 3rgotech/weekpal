@@ -83,7 +83,7 @@ const LeftoverRail: React.FC<LeftoverRailProps> = ({
                                 : "text-wp-fg-secondary hover:bg-wp-track",
                         )}
                     >
-                        {isOriginal ? date.format("D") : date.format("dd").charAt(0)}
+                        {isOriginal ? date.format("D") : date.format("dd").charAt(0).toLocaleUpperCase()}
                     </button>
                 );
             })}

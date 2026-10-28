@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { capitalised } from "../utils/dayjs";
 import { Button, Spinner } from "@heroui/react";
 import CategoryTag from "./CategoryTag";
 import clsx from "clsx";
@@ -202,7 +203,7 @@ const LeftoverStack: React.FC<LeftoverStackProps> = ({
                         >
                             <div className="flex items-center gap-2 pr-8">
                                 <span className="text-xs text-wp-muted">
-                                    {undated ? t("main.this_week") : leftoverDate(task).format("ddd D MMM")}
+                                    {undated ? t("main.this_week") : capitalised(leftoverDate(task).format("ddd D MMM"))}
                                 </span>
 
                                 {category && (

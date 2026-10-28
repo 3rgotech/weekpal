@@ -8,7 +8,7 @@ import Event from "../data/event";
 import { useData } from "../contexts/DataContext";
 import { useCalendar } from "../contexts/CalendarContext";
 import { useSettings } from "../contexts/SettingsContext";
-import useDayJs from "../utils/dayjs";
+import useDayJs, { capitalised } from "../utils/dayjs";
 import { weekHeaderLabel } from "../utils/settings";
 import { Weekday, columnTemplate, dateOfDay } from "../utils/week";
 import iconDark from "../assets/icon_dark.svg";
@@ -164,7 +164,7 @@ const PrintSheet: React.FC = () => {
             )}
         >
             <span className="text-[13px] font-bold">{date.format("D MMM")}</span>
-            <span className="text-[11px] text-neutral-500">{date.format("ddd")}</span>
+            <span className="text-[11px] text-neutral-500">{capitalised(date.format("ddd"))}</span>
         </header>
     );
 

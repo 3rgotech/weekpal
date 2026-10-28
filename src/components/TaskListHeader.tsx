@@ -1,4 +1,5 @@
 import React from "react";
+import { capitalised } from "../utils/dayjs";
 import { DayOfWeek } from "../types";
 import IconButton from "./IconButton";
 import { useTaskModal } from "../contexts/TaskModalContext";
@@ -56,7 +57,8 @@ const TaskListHeader: React.FC<TaskListHeaderProps> = ({
   const { openNewTask } = useTaskModal();
   const { t } = useTranslation();
 
-  const [day, date] = title.split(" | ");
+  const [dayName, date] = title.split(" | ");
+  const day = capitalised(dayName);
   const isDay = dayOfWeek !== "0" && dayOfWeek !== "someday";
   const hasLimit = worstGauge(gauges) !== null;
 

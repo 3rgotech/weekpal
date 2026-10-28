@@ -16,7 +16,7 @@ import { useSettings } from "../contexts/SettingsContext";
 import { useChangelog } from "../contexts/ChangelogContext";
 import { useOnboarding } from "../contexts/OnboardingContext";
 import { useData } from "../contexts/DataContext";
-import useDayJs from "../utils/dayjs";
+import useDayJs, { capitalised } from "../utils/dayjs";
 import {
     DAY_HEADER_FORMATS,
     LANGUAGES,
@@ -71,7 +71,7 @@ const SettingsModal: React.FC = () => {
 
     /** A date that falls on ISO weekday `day`, purely so the locale can name it. */
     const nameOf = (day: Weekday, format: string) =>
-        dayjs().startOf("isoWeek").add(day - 1, "day").format(format);
+        capitalised(dayjs().startOf("isoWeek").add(day - 1, "day").format(format));
 
     return (
         <Modal state={overlay}>
@@ -223,8 +223,8 @@ const SettingsModal: React.FC = () => {
                     <Select.Popover>
                       <ListBox>
                         {DAY_HEADER_FORMATS.map((format) => (
-                          <ListBox.Item key={format} id={format} textValue={dayjs().format(format)}>
-                            <Label>{dayjs().format(format)}</Label>
+                          <ListBox.Item key={format} id={format} textValue={capitalised(dayjs().format(format))}>
+                            <Label>{capitalised(dayjs().format(format))}</Label>
                           </ListBox.Item>
                         ))}
                       </ListBox>

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { DayOfWeek } from "../types";
 import { useCalendar } from "../contexts/CalendarContext";
 import { useSettings } from "../contexts/SettingsContext";
-import useDayJs from "../utils/dayjs";
+import useDayJs, { capitalised } from "../utils/dayjs";
 import { weekHeaderLabel } from "../utils/settings";
 import { boardDayOrder } from "../utils/week";
 import IconButton from "./IconButton";
@@ -53,7 +53,7 @@ const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
       return t("main.some_day_short");
     }
 
-    return dateOf(day)?.format("dd") ?? "";
+    return capitalised(dateOf(day)?.format("dd") ?? "");
   };
 
   // The label carries two parts — "Week 39" and the rest — split the same way the wide bar's

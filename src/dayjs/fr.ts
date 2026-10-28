@@ -1,13 +1,17 @@
 // French [fr]
+//
+// Lowercase, as French writes day and month names: « lundi 26 octobre », never « Lundi 26 Octobre ».
+// A name that opens a heading or a label is capitalised where it is shown (`capitalised`), which
+// is the only place a capital belongs.
 import dayjs from 'dayjs'
 
 const locale = {
     name: 'fr',
-    weekdays: 'Dimanche_Lundi_Mardi_Mercredi_Jeudi_Vendredi_Samedi'.split('_'),
-    weekdaysShort: 'Dim_Lun_Mar_Mer_Jeu_Ven_Sam'.split('_'),
-    weekdaysMin: 'Di_Lu_Ma_Me_Je_Ve_Sa'.split('_'),
-    months: 'Janvier_Février_Mars_Avril_Mai_Juin_Juillet_Août_Septembre_Octobre_Novembre_Décembre'.split('_'),
-    monthsShort: 'Jan_Fév_Mar_Avr_Mai_Jun_Jul_Aoû_Sep_Oct_Nov_Déc'.split('_'),
+    weekdays: 'dimanche_lundi_mardi_mercredi_jeudi_vendredi_samedi'.split('_'),
+    weekdaysShort: 'dim._lun._mar._mer._jeu._ven._sam.'.split('_'),
+    weekdaysMin: 'di_lu_ma_me_je_ve_sa'.split('_'),
+    months: 'janvier_février_mars_avril_mai_juin_juillet_août_septembre_octobre_novembre_décembre'.split('_'),
+    monthsShort: 'janv._févr._mars_avr._mai_juin_juil._août_sept._oct._nov._déc.'.split('_'),
     weekStart: 1,
     yearStart: 4,
     formats: {

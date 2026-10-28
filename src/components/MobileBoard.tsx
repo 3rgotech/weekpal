@@ -9,7 +9,7 @@ import { useSettings } from "../contexts/SettingsContext";
 import { useAccount } from "../contexts/AccountContext";
 import { Gauge, VIRTUALISE_ABOVE, columnLimit, worstGauge } from "../utils/capacity";
 import { matchesCategorySelection } from "../utils/categories";
-import useDayJs from "../utils/dayjs";
+import useDayJs, { capitalised } from "../utils/dayjs";
 import DayNav from "./DayNav";
 import EventList from "./EventList";
 import MobileTask from "./MobileTask";
@@ -128,7 +128,7 @@ const MobileBoard: React.FC = () => {
   // The day header format is one string carrying two lines, split on a pipe — the same contract
   // `TaskListHeader` reads on the wide board.
   const [dayName, dayDate] = date
-    ? date.format(settings.dayHeaderFormat).split(" | ")
+    ? date.format(settings.dayHeaderFormat).split(" | ").map((part, index) => (index === 0 ? capitalised(part) : part))
     : [visibleDay === "0" ? t("main.this_week") : t("main.some_day"), ""];
 
   return (

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useData } from "../contexts/DataContext";
 import { useCalendar } from "../contexts/CalendarContext";
 import { useSettings } from "../contexts/SettingsContext";
-import useDayJs from "../utils/dayjs";
+import useDayJs, { capitalised } from "../utils/dayjs";
 import { DayOfWeek } from "../types";
 import { isDayDone } from "../utils/dayDone";
 import { ambientBadge, ambientTitle, paintFavicon } from "../utils/ambient";
@@ -39,7 +39,7 @@ const Ambient: React.FC = () => {
     useEffect(() => {
         const state = {
             leftovers: leftovers.length,
-            dayDone: done ? t("main.day_done", { day: today.format("dddd") }) : null,
+            dayDone: done ? t("main.day_done", { day: capitalised(today.format("dddd")) }) : null,
         };
 
         document.title = ambientTitle(state);

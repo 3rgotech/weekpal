@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { capitalised } from "../utils/dayjs";
 import { Button, Modal, Spinner } from "@heroui/react";
 import CategoryTag from "./CategoryTag";
 import { useTranslation } from "react-i18next";
@@ -214,7 +215,7 @@ const LeftoverReview: React.FC<LeftoverReviewProps> = ({ isOpen, onOpenChange })
         return t("main.some_day_short");
       }
 
-      return dateOf(day)?.format("dd") ?? "";
+      return capitalised(dateOf(day)?.format("dd") ?? "");
     };
 
     return boardDayOrder(layout).map((day) => ({
@@ -318,7 +319,7 @@ const LeftoverReview: React.FC<LeftoverReviewProps> = ({ isOpen, onOpenChange })
                     >
                       <div className="flex items-center gap-2">
                       <span className="w-24 shrink-0 text-xs text-wp-muted">
-                        {undated ? t("main.this_week") : leftoverDate(task).format("ddd D MMM")}
+                        {undated ? t("main.this_week") : capitalised(leftoverDate(task).format("ddd D MMM"))}
                       </span>
 
                       {category && (

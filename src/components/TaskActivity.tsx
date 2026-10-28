@@ -5,7 +5,7 @@ import Task from "../data/task";
 import Note from "../data/note";
 import HistoryEntry from "../data/history";
 import { useData } from "../contexts/DataContext";
-import useDayJs from "../utils/dayjs";
+import useDayJs, { capitalised } from "../utils/dayjs";
 import IconButton from "./IconButton";
 
 /**
@@ -197,9 +197,7 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
                 return t("main.this_week");
             }
             if (Number.isInteger(day) && day >= 1 && day <= 7) {
-                const name = dayjs().isoWeekday(day).format("dddd");
-
-                return name.charAt(0).toUpperCase() + name.slice(1);
+                return capitalised(dayjs().isoWeekday(day).format("dddd"));
             }
         }
         if (field === "category_id" || field === "project_id") {
