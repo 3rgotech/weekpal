@@ -84,8 +84,8 @@
     "day_done": "{{day}} terminé",
     "all_day": "Journée",
     "today": "Aujourd'hui",
-    "this_week_hint": "Pas encore de jour — glissez-la sur un jour quand vous serez prêt",
-    "some_day_hint": "Idées et choses pas urgentes"
+    "this_week_hint": "Sans jour spécifique : glissez une tâche vers un jour le moment venu",
+    "some_day_hint": "Idées et tâches pour plus tard"
   },
   "actions": {
     "add_task": "Ajouter la tâche",

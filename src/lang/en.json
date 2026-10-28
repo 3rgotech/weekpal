@@ -84,8 +84,8 @@
     "day_done": "{{day}} done",
     "all_day": "All day",
     "today": "Today",
-    "this_week_hint": "No day yet — drag onto a day when you're ready",
-    "some_day_hint": "Ideas and not-urgent things"
+    "this_week_hint": "No particular day: drag a task onto a day when the time comes",
+    "some_day_hint": "Ideas and tasks for later"
   },
   "actions": {
     "add_task": "Add task",
