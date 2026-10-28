@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import clsx from "clsx";
+import { ChevronDown } from "lucide-react";
 import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { ChangelogEntry } from "../types";
@@ -28,6 +30,10 @@ interface ChangelogModalProps {
  * server before it is sent — see `App\Support\SafeHtml` — which is what makes the
  * `dangerouslySetInnerHTML` below defensible: the sanitising happens where a stale bundle cannot
  * skip it, and the only people who can write an entry are admins.
+ *
+ * An accordion, one entry open at a time: the closed row carries what tells releases apart
+ * (version, date, title, one line), and the body is there for the one being read. The newest is
+ * open on arrival, since that is the one the dialog was opened for.
  */
 const ChangelogModal: React.FC<ChangelogModalProps> = ({
     isOpen,
@@ -47,6 +53,16 @@ const ChangelogModal: React.FC<ChangelogModalProps> = ({
     // the whole history are the same three lines.
     const hasOlder = view === "new" && entries.length > shown.length;
 
+    const [openId, setOpenId] = useState<ChangelogEntry["id"] | null>(null);
+
+    // Back to the newest whenever the dialog opens or switches to the whole history.
+    useEffect(() => {
+        if (isOpen) {
+            setOpenId(shown[0]?.id ?? null);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open and on view change only
+    }, [isOpen, view]);
+
     return (
         <Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
             <Modal.Backdrop>
@@ -65,37 +81,66 @@ const ChangelogModal: React.FC<ChangelogModalProps> = ({
                                 </p>
                             )}
 
-                            {shown.map((entry) => (
-                                <article key={entry.id} className="flex flex-col gap-2">
-                                    <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                                        <h3 className="text-[15px] font-bold text-wp-fg">{entry.title}</h3>
-                                        {/* Empty for everything written before the 1.0.0 tag, and
-                                            absent rather than blank when it is: a version badge
-                                            with nothing in it reads as a missing value. */}
-                                        {entry.version && (
-                                            <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-wp-accent-soft text-wp-accent">
-                                                v{entry.version}
-                                            </span>
-                                        )}
-                                        {entry.publishedAt && (
-                                            <time
-                                                dateTime={entry.publishedAt}
-                                                className="text-xs text-wp-muted"
-                                            >
-                                                {dayjs(entry.publishedAt).format("LL")}
-                                            </time>
-                                        )}
-                                    </header>
+                            {shown.length > 0 && (
+                                <div className="flex flex-col divide-y divide-wp-border rounded-xl border border-wp-border">
+                                    {shown.map((entry) => {
+                                        const expanded = openId === entry.id;
+                                        const panelId = `changelog-entry-${entry.id}`;
 
-                                    <p className="text-sm text-wp-fg-secondary">{entry.description}</p>
+                                        return (
+                                            <article key={entry.id}>
+                                                <button
+                                                    type="button"
+                                                    className="flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left hover:bg-wp-card-hover focus-visible:outline-2 focus-visible:outline-wp-accent"
+                                                    aria-expanded={expanded}
+                                                    aria-controls={panelId}
+                                                    onClick={() => setOpenId(expanded ? null : entry.id)}
+                                                >
+                                                    <span className="flex min-w-0 flex-1 flex-col gap-1">
+                                                        {(entry.version || entry.publishedAt) && (
+                                                            <span className="flex items-center gap-2">
+                                                                {/* Empty for everything written before the
+                                                                    1.0.0 tag, and absent rather than blank when
+                                                                    it is: a version badge with nothing in it
+                                                                    reads as a missing value. */}
+                                                                {entry.version && (
+                                                                    <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-wp-accent-soft text-wp-accent">
+                                                                        v{entry.version}
+                                                                    </span>
+                                                                )}
+                                                                {entry.publishedAt && (
+                                                                    <time dateTime={entry.publishedAt} className="text-xs text-wp-muted">
+                                                                        {dayjs(entry.publishedAt).format("LL")}
+                                                                    </time>
+                                                                )}
+                                                            </span>
+                                                        )}
+                                                        <span className="text-[15px] font-bold text-wp-fg">{entry.title}</span>
+                                                        <span className="text-sm text-wp-fg-secondary">{entry.description}</span>
+                                                    </span>
+                                                    <ChevronDown
+                                                        size={18}
+                                                        aria-hidden="true"
+                                                        className={clsx(
+                                                            "mt-1 shrink-0 text-wp-muted transition-transform",
+                                                            expanded && "rotate-180",
+                                                        )}
+                                                    />
+                                                </button>
 
-                                    <div
-                                        className="changelog-body text-sm text-wp-fg-secondary"
-                                        // Sanitised server-side, by `SafeHtml::forBoard`.
-                                        dangerouslySetInnerHTML={{ __html: entry.body }}
-                                    />
-                                </article>
-                            ))}
+                                                {expanded && (
+                                                    <div
+                                                        id={panelId}
+                                                        className="changelog-body px-4 pb-4 text-sm text-wp-fg-secondary"
+                                                        // Sanitised server-side, by `SafeHtml::forBoard`.
+                                                        dangerouslySetInnerHTML={{ __html: entry.body }}
+                                                    />
+                                                )}
+                                            </article>
+                                        );
+                                    })}
+                                </div>
+                            )}
                         </Modal.Body>
 
                         <Modal.Footer>

@@ -4,6 +4,7 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import isoWeek from "dayjs/plugin/isoWeek";
 import isSameOrAfter from "dayjs/plugin/isSameOrAfter";
 import isSameOrBefore from "dayjs/plugin/isSameOrBefore";
+import localizedFormat from "dayjs/plugin/localizedFormat";
 import relativeTime from "dayjs/plugin/relativeTime";
 import weekOfYear from "dayjs/plugin/weekOfYear";
 import fr from "../dayjs/fr";
@@ -28,6 +29,9 @@ export const getDayJs = (locale?: "fr" | "en") => {
     dayjs.extend(customParseFormat); // use plugin
     dayjs.extend(isSameOrAfter); // use plugin
     dayjs.extend(isSameOrBefore); // use plugin
+    // `LL` and friends: the locale's own way of writing a date. Without it the format string
+    // itself was printed, which is how "LL" ended up beside each release in the changelog.
+    dayjs.extend(localizedFormat);
     // "3 hours ago" — a changelog and a note thread are read by recency, not by date.
     dayjs.extend(relativeTime); // use plugin
     if (locale) {
@@ -51,10 +55,6 @@ export const getDayJs = (locale?: "fr" | "en") => {
  * reference date, which is the other half of the bug — the old form inherited today's month and
  * year and drifted with them.
  */
-export const weekCodeToDate = (weekCode: string): Dayjs => {
-    const [year, week] = weekCode.split('w').map((part) => parseInt(part, 10));
-    const firstWeek = getDayJs()(`${year}-01-04`).startOf('isoWeek');
-
 /**
  * The first letter in capitals, for a date that opens a heading or a label.
  *
@@ -62,6 +62,10 @@ export const weekCodeToDate = (weekCode: string): Dayjs => {
  * titled « lundi » is the one place that reads wrong. English names are already capitalised.
  */
 export const capitalised = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+export const weekCodeToDate = (weekCode: string): Dayjs => {
+    const [year, week] = weekCode.split('w').map((part) => parseInt(part, 10));
+    const firstWeek = getDayJs()(`${year}-01-04`).startOf('isoWeek');
 
     return firstWeek.add(week - 1, 'week');
 };

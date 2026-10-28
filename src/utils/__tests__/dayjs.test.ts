@@ -32,3 +32,11 @@ describe("French dates", () => {
         expect(capitalised("")).toBe("");
     });
 });
+
+describe("the locale's long date", () => {
+    it("is written out rather than printed as its format code", () => {
+        // The changelog showed "LL" beside every release.
+        expect(getDayJs("fr")("2026-10-28").format("LL")).toBe("28 octobre 2026");
+        expect(getDayJs("en")("2026-10-28").format("LL")).toBe("October 28, 2026");
+    });
+});

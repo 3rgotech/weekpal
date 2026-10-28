@@ -137,3 +137,40 @@ describe("nothing to show", () => {
         expect(screen.queryByText("changelog.empty")).toBeTruthy();
     });
 });
+
+describe("each release as an accordion row", () => {
+    const releases = [
+        entry({ id: 2, version: "1.0.1", title: "Clearer cards", description: "Notes show on the card.", body: "<p>Body of 1.0.1</p>" }),
+        entry({ id: 1, version: "1.0.0", title: "First release", description: "The week on one screen.", body: "<p>Body of 1.0.0</p>" }),
+    ];
+
+    it("opens the newest and keeps the others to their summary", () => {
+        show({ view: "all", entries: releases });
+
+        expect(screen.getByText("Body of 1.0.1")).toBeTruthy();
+        expect(screen.queryByText("Body of 1.0.0")).toBeNull();
+        // A closed row still says which release it is and what it was about.
+        expect(screen.getByText("v1.0.0")).toBeTruthy();
+        expect(screen.getByText("First release")).toBeTruthy();
+        expect(screen.getByText("The week on one screen.")).toBeTruthy();
+    });
+
+    it("keeps one open at a time", () => {
+        show({ view: "all", entries: releases });
+
+        fireEvent.click(screen.getByRole("button", { name: /First release/ }));
+
+        expect(screen.getByText("Body of 1.0.0")).toBeTruthy();
+        expect(screen.queryByText("Body of 1.0.1")).toBeNull();
+        expect(screen.getByRole("button", { name: /First release/ }).getAttribute("aria-expanded")).toBe("true");
+        expect(screen.getByRole("button", { name: /Clearer cards/ }).getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("closes the open one when it is clicked again", () => {
+        show({ view: "all", entries: releases });
+
+        fireEvent.click(screen.getByRole("button", { name: /Clearer cards/ }));
+
+        expect(screen.queryByText("Body of 1.0.1")).toBeNull();
+    });
+});
