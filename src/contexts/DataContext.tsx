@@ -1145,9 +1145,7 @@ const DataProvider: React.FC<DataProviderProps> = ({
   const memoizedEvents = useMemo(() => {
     return events
       .filter(e => matchesCategorySelection(e.categoryId, selectedCategories))
-      .sort((a, b) => {
-        return dayjs(a.startHour).isBefore(dayjs(b.startHour)) ? -1 : 1;
-      });
+      .sort(Event.byTime);
   }, [events, selectedCategories]);
 
   return (

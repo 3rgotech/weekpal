@@ -65,4 +65,18 @@ describe("Event.createFromApiData", () => {
     // next pull and duplicate the event in IndexedDB.
     expect(Event.createFromApiData(row).id).toBe(row.id);
   });
+
+  it("sorts a day by time, whichever calendar each event came from", () => {
+    const at = (id, start, end, title = id) =>
+      Event.createFromApiData({ ...row, id, title, start_hour: start, end_hour: end });
+    const day = [
+      at("interview", "15:30", "16:00"),
+      at("lecture", "09:45", "13:00"),
+      at("holiday", null, null),
+      at("standup", "09:45", "10:00"),
+    ];
+
+    expect(day.sort(Event.byTime).map((event) => event.id))
+      .toEqual(["holiday", "standup", "lecture", "interview"]);
+  });
 });

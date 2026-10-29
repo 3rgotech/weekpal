@@ -63,6 +63,19 @@ class Event extends Base {
     }
 
     /**
+     * The order a day's events are read in: all-day ones first, then by start, then by end.
+     *
+     * The hours are compared as text, which is exact for the zero-padded `HH:mm` the API sends.
+     * They are not dates: handed to dayjs, every one parsed as invalid, every comparison said
+     * "after", and a day mixing two calendars kept whatever order the calendars came back in.
+     */
+    static byTime(a: Event, b: Event): number {
+        return (a.startHour ?? "").localeCompare(b.startHour ?? "")
+            || (a.endHour ?? "").localeCompare(b.endHour ?? "")
+            || (a.title ?? "").localeCompare(b.title ?? "");
+    }
+
+    /**
      * Build an event from one API row.
      *
      * The API speaks snake_case here, unlike settings. Passing a raw row to the
