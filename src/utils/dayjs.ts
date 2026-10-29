@@ -43,6 +43,14 @@ export const getDayJs = (locale?: "fr" | "en") => {
 };
 
 /**
+ * The first letter in capitals, for a date that opens a heading or a label.
+ *
+ * French names come out of the locale lowercase, as they should inside a sentence; a column
+ * titled « lundi » is the one place that reads wrong. English names are already capitalised.
+ */
+export const capitalised = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+/**
  * The Monday of a `2026w30` week code.
  *
  * Not `dayjs(weekCode, "GGGG[w]WW")`, which is what this replaces everywhere: dayjs cannot parse
@@ -55,14 +63,6 @@ export const getDayJs = (locale?: "fr" | "en") => {
  * reference date, which is the other half of the bug — the old form inherited today's month and
  * year and drifted with them.
  */
-/**
- * The first letter in capitals, for a date that opens a heading or a label.
- *
- * French names come out of the locale lowercase, as they should inside a sentence; a column
- * titled « lundi » is the one place that reads wrong. English names are already capitalised.
- */
-export const capitalised = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
-
 export const weekCodeToDate = (weekCode: string): Dayjs => {
     const [year, week] = weekCode.split('w').map((part) => parseInt(part, 10));
     const firstWeek = getDayJs()(`${year}-01-04`).startOf('isoWeek');
