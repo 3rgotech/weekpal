@@ -7,7 +7,8 @@ import { AvoidanceReport } from "../../types";
 jest.mock("react-i18next", () => ({
     useTranslation: () => ({
         t: (key: string, options?: any) =>
-            (options?.count !== undefined ? `${key}:${options.count}` : key),
+            (options?.count !== undefined ? `${key}:${options.count}`
+                : options?.date !== undefined ? `${key}:${options.date}` : key),
     }),
 }));
 
@@ -25,7 +26,7 @@ const report = (overrides: Partial<AvoidanceReport> = {}): AvoidanceReport => ({
         { category: "Work", color: "blue", total: 47, done: 44, deferrals: 11, completion: 94 },
     ],
     longest_chains: [
-        { id: "b", title: "Book the dentist", moves: 14, first_seen: "2026-06-01T00:00:00+00:00" },
+        { id: "b", title: "Book the dentist", moves: 14, planned_for: "2026-06-01", whole_week: false },
     ],
     ...overrides,
 });
@@ -63,6 +64,19 @@ describe("the report", () => {
 
         await waitFor(() => expect(screen.getByText("Learning")).toBeTruthy());
         expect(screen.getByText("Work")).toBeTruthy();
+    });
+
+    it("dates what is waiting by the day it was planned for", async () => {
+        adapter.avoidance.mockImplementation(async () => report({
+            longest_chains: [
+                { id: "b", title: "Book the dentist", moves: 14, planned_for: "2026-06-01", whole_week: false },
+                { id: "c", title: "Sort the garage", moves: 3, planned_for: "2026-06-08", whole_week: true },
+            ],
+        }));
+        open();
+
+        expect(await screen.findByText("avoidance.planned_for:June 1, 2026")).toBeTruthy();
+        expect(screen.getByText("avoidance.planned_week:June 8, 2026")).toBeTruthy();
     });
 
     it("says there is not enough history rather than inventing a pattern", async () => {

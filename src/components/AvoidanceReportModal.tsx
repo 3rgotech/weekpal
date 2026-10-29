@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import clsx from "clsx";
 import { AvoidanceReport, IInsightsAdapter } from "../types";
 import { COLORS } from "../utils/color";
+import { getDayJs } from "../utils/dayjs";
 
 interface AvoidanceReportModalProps {
     adapter: IInsightsAdapter | null;
@@ -144,7 +145,12 @@ const AvoidanceReportModal: React.FC<AvoidanceReportModalProps> = ({ adapter, is
                                                     <li key={row.id} className="flex items-center gap-2 text-sm">
                                                         <span className="flex-1 min-w-0 truncate">{row.title}</span>
                                                         <span className="shrink-0 tabular-nums text-xs text-wp-muted">
-                                                            {new Date(row.first_seen).toLocaleDateString()}
+                                                            {/* A calendar date, in the board's language: read
+                                                                as one, not as midnight UTC, which is the day
+                                                                before anywhere west of it. */}
+                                                            {t(row.whole_week ? "avoidance.planned_week" : "avoidance.planned_for", {
+                                                                date: getDayJs()(row.planned_for).format("LL"),
+                                                            })}
                                                         </span>
                                                     </li>
                                                 ))}

@@ -408,7 +408,7 @@ export interface AvoidanceReport {
     deferrals: number;
     completion: number;
   }>;
-  longest_chains: Array<{ id: string; title: string; moves: number; first_seen: string }>;
+  longest_chains: Array<{ id: string; title: string; moves: number; planned_for: string; whole_week: boolean }>;
 }
 
 /**
