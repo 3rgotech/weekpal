@@ -33,6 +33,7 @@ const data = {
     relocateTask: jest.fn(async () => undefined),
     duplicateTask: jest.fn(async () => undefined),
     deleteTask: jest.fn(),
+    weekLoading: false,
     // The real provider always supplies this. Mocked here so the board is exercised against the
     // shape it actually receives rather than against a convenient subset.
 };
@@ -65,6 +66,35 @@ beforeEach(() => {
     data.tasks = [];
     data.allTasks = [];
     data.categories = [];
+    data.weekLoading = false;
+});
+
+describe("a week on its way", () => {
+    it("shows skeletons on an empty day", () => {
+        data.weekLoading = true;
+
+        render(<MobileBoard />);
+
+        expect(screen.getAllByTestId("task-row-skeleton").length).toBeGreaterThan(0);
+        expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
+
+    it("shows none on a day with rows", () => {
+        data.weekLoading = true;
+        data.tasks = [weekly("Today's task", today)];
+        data.allTasks = data.tasks;
+
+        render(<MobileBoard />);
+
+        expect(screen.getByText("Today's task")).toBeInTheDocument();
+        expect(screen.queryByTestId("task-row-skeleton")).not.toBeInTheDocument();
+    });
+
+    it("shows none once the week is here", () => {
+        render(<MobileBoard />);
+
+        expect(screen.queryByTestId("task-row-skeleton")).not.toBeInTheDocument();
+    });
 });
 
 describe("the board on a phone", () => {

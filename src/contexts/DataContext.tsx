@@ -2,6 +2,7 @@ import React, { createContext, useState, ReactNode, useEffect, useMemo, useConte
 import { mergeTaskChanges } from "../utils/boardTasks";
 import { subscribeToTabMessages } from "../utils/tabLeader";
 import { subscribeToCalendarChanges } from "../utils/calendarFence";
+import { subscribeToConnectivity } from "../utils/connectivity";
 import { watchForReturn } from "../utils/resumeWatch";
 import { recoverableTasks } from "../utils/recovery";
 import { DayOfWeek, ITaskAdapter, ICategoryAdapter, IChangelogAdapter, IFeedbackAdapter, INoteAdapter, IHistoryAdapter, IInsightsAdapter, IProjectAdapter, IPushAdapter, IShareAdapter, TaskLocation, WeekSummary } from "../types";
@@ -94,6 +95,10 @@ interface DataContextProps {
   estimateTask: (task: Task, minutes: number | null) => void;
   /** Pull the board again from the server, for when something changed it behind the client. */
   reloadBoard: () => Promise<void>;
+  /** This week has never been pulled and a pull is on its way: empty columns are not empty yet. */
+  weekLoading: boolean;
+  /** This week has never reached this device, the last try did not change that, and nothing local stands in. */
+  weekUnavailable: boolean;
   findTask: (taskId: string) => Task | null;
   /** Returns whether the add raised the limit prompt, which then has the screen to itself. */
   addTask: (task: WeeklyTask | SomedayTask) => boolean;
@@ -239,6 +244,8 @@ const DataProvider: React.FC<DataProviderProps> = ({
   const dayjs = useDayJs();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [events, setEvents] = useState<Event[]>([]);
+  const [weekLoading, setWeekLoading] = useState(false);
+  const [weekUnavailable, setWeekUnavailable] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [overLimitColumn, setOverLimitColumn] = useState<DayOfWeek | null>(null);
   const [escapeTask, setEscapeTask] = useState<Task | null>(null);
@@ -358,6 +365,55 @@ const DataProvider: React.FC<DataProviderProps> = ({
     }
   }, [categoryStore]);
 
+  // A pull can take seconds and the week can change meanwhile. Everything that reads a week goes
+  // through these two, so an answer for a week no longer on screen is dropped rather than shown
+  // under the new week's header.
+  const currentWeekRef = useRef(currentWeek);
+  currentWeekRef.current = currentWeek;
+
+  // Which week has had a `list` or a post-pull events read land since the week's first local read
+  // started: that local read is older, and must not overwrite it if it lands late.
+  const tasksListed = useRef<string | null>(null);
+  const eventsListed = useRef<string | null>(null);
+  const weekReads = useRef(0);
+
+  const readWeek = useCallback(async (week: string): Promise<void> => {
+    // The last read asked for the week on screen is the one that speaks for it: an older pull
+    // failing does not put the notice up over a newer one in flight, and its rows do not replace
+    // newer ones. A read for a week already left, by something that was awaiting when the week
+    // changed, still runs but takes no number, or it would silence the read that counts.
+    const read = currentWeekRef.current === week ? ++weekReads.current : null;
+    const speaks = () => read === weekReads.current && currentWeekRef.current === week;
+
+    try {
+      const rows = await taskStore.list(week);
+
+      if (!speaks()) {
+        return;
+      }
+
+      tasksListed.current = week;
+      setTasks(rows);
+      setWeekLoading(false);
+      setWeekUnavailable(taskStore.weekState(week) !== "held" && !rows.some((row) => row.taskType === "weekly"));
+    } catch (error) {
+      if (speaks()) {
+        setWeekLoading(false);
+      }
+
+      throw error;
+    }
+  }, [taskStore]);
+
+  const readEvents = useCallback(async (week: string): Promise<void> => {
+    const rows = await eventStore.list(week);
+
+    if (currentWeekRef.current === week) {
+      eventsListed.current = week;
+      setEvents(rows);
+    }
+  }, [eventStore]);
+
   /*
    * Read the week again from the server, now: after an import, and from the refresh button.
    *
@@ -380,10 +436,10 @@ const DataProvider: React.FC<DataProviderProps> = ({
     }
 
     if (taskStore) {
-      setTasks(await taskStore.list(currentWeek));
+      await readWeek(currentWeek);
     }
 
-    setEvents(await eventStore.list(currentWeek));
+    await readEvents(currentWeek);
   };
 
   const saveCategory = async (category: Category) => {
@@ -402,8 +458,8 @@ const DataProvider: React.FC<DataProviderProps> = ({
     if (!sameKeywords(before?.eventKeywords ?? null, category.eventKeywords) && taskStore) {
       await categoryStore.syncPendingChanges();
       BaseStore.resetThrottle("tasks");
-      setTasks(await taskStore.list(currentWeek));
-      setEvents(await eventStore.list(currentWeek));
+      await readWeek(currentWeek);
+      await readEvents(currentWeek);
     }
   };
 
@@ -426,8 +482,8 @@ const DataProvider: React.FC<DataProviderProps> = ({
         BaseStore.resetThrottle("tasks");
       }
 
-      setTasks(await taskStore.list(currentWeek));
-      setEvents(await eventStore.list(currentWeek));
+      await readWeek(currentWeek);
+      await readEvents(currentWeek);
     }
 
     // A filter or focus pointing at it would otherwise hide the whole board behind a category
@@ -453,34 +509,71 @@ const DataProvider: React.FC<DataProviderProps> = ({
     });
 
     if (taskStore) {
-      setTasks(await taskStore.list(currentWeek));
+      await readWeek(currentWeek);
     }
   };
 
   useEffect(() => {
-    // Events after tasks, not beside them: the task pull is what writes the week's events, so
-    // reading them in parallel showed whatever was cached before it, and a calendar removed
-    // since stayed on screen until something else made the board read them again.
-    const tasksPulled = taskStore
-      ? taskStore.list(currentWeek).then((dbTasks) => {
-        setTasks(dbTasks);
-      })
-      : Promise.resolve();
+    let superseded = false;
+    const state = taskStore.weekState(currentWeek);
+
+    tasksListed.current = null;
+    eventsListed.current = null;
+    setWeekLoading(state === "fetching");
+    // Left to the read below: it can see whether anything local stands in for the week.
+    setWeekUnavailable(false);
+
+    // What this browser holds goes on screen at once, then the pull refreshes it behind that.
+    void taskStore.cached(currentWeek).then((rows) => {
+      if (!superseded && tasksListed.current === null) {
+        setTasks(rows);
+      }
+    });
+    void eventStore.list(currentWeek).then((rows) => {
+      if (!superseded && eventsListed.current === null) {
+        setEvents(rows);
+      }
+    });
+
+    // Events again after the tasks: the task pull is what writes the week's events, so a calendar
+    // removed since would otherwise stay on screen until something else read them again.
+    const tasksPulled = readWeek(currentWeek);
+
+    void tasksPulled
+      .catch(() => undefined)
+      .then(() => readEvents(currentWeek));
 
     if (categoryStore) {
       categoryStore.list().then((dbCategories) => {
         setCategories(dbCategories);
       });
     }
-    if (eventStore) {
-      void tasksPulled
-        .catch(() => undefined)
-        .then(() => eventStore.list(currentWeek))
-        .then((dbEvents) => {
-          setEvents(dbEvents);
-        });
+
+    return () => {
+      superseded = true;
+    };
+  }, [taskStore, categoryStore, eventStore, readWeek, readEvents, currentWeek, selectedCategories]);
+
+  /*
+   * The connection came back while the board is saying a week could not reach it. Only on the way
+   * back: subscribing reports the current state at once, and a pull that has just failed while
+   * reachable is not worth repeating on the spot.
+   */
+  useEffect(() => {
+    if (!weekUnavailable) {
+      return undefined;
     }
-  }, [taskStore, categoryStore, eventStore, currentWeek, selectedCategories]);
+
+    let wasReachable = true;
+
+    return subscribeToConnectivity((reachable) => {
+      if (reachable && !wasReachable) {
+        void readWeek(currentWeek).then(() => readEvents(currentWeek));
+      }
+
+      wasReachable = reachable;
+    });
+  }, [weekUnavailable, readWeek, readEvents, currentWeek]);
 
   /*
    * Another tab's leader has just synced, so what is on screen here is older than the database
@@ -497,7 +590,7 @@ const DataProvider: React.FC<DataProviderProps> = ({
       }
 
       if (taskStore) {
-        void taskStore.list(currentWeek).then(setTasks);
+        void readWeek(currentWeek);
       }
 
       if (categoryStore) {
@@ -505,9 +598,9 @@ const DataProvider: React.FC<DataProviderProps> = ({
       }
 
       // The leader may have dropped events with a removed calendar (see calendarFence.ts).
-      void eventStore.list(currentWeek).then(setEvents);
+      void readEvents(currentWeek);
     });
-  }, [taskStore, categoryStore, eventStore, currentWeek]);
+  }, [taskStore, categoryStore, readWeek, readEvents, currentWeek]);
 
   /*
    * The board came back into view, or has sat on screen for a while: read it again from the
@@ -531,13 +624,9 @@ const DataProvider: React.FC<DataProviderProps> = ({
         return;
       }
 
-      void taskStore.list(currentWeek).then((weekTasks) => {
-        setTasks(weekTasks);
-
-        return eventStore.list(currentWeek).then(setEvents);
-      });
+      void readWeek(currentWeek).then(() => readEvents(currentWeek));
     });
-  }, [taskStore, eventStore, currentWeek]);
+  }, [taskStore, readWeek, readEvents, currentWeek]);
 
   const findTask = (taskId: string) => {
     return tasks.find((task) => task.id === taskId)
@@ -1161,6 +1250,8 @@ const DataProvider: React.FC<DataProviderProps> = ({
         overLimitColumn,
         clearOverLimit: () => setOverLimitColumn(null),
         reloadBoard,
+        weekLoading,
+        weekUnavailable,
         findTask,
         addTask,
         updateTask,

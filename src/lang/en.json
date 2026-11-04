@@ -76,6 +76,7 @@
     }
   },
   "main": {
+    "week_unavailable": "This week isn't on this device yet, and it couldn't be loaded just now.",
     "this_week": "This week",
     "some_day": "Some day",
     "add_new_task": "Add task",

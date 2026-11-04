@@ -76,6 +76,7 @@
     }
   },
   "main": {
+    "week_unavailable": "Cette semaine n'est pas encore sur cet appareil, et elle n'a pas pu être chargée pour l'instant.",
     "this_week": "Cette semaine",
     "some_day": "Un jour",
     "add_new_task": "Ajouter une tâche",

@@ -22,6 +22,7 @@ import DayProgressBar from "./DayProgressBar";
 import { dayProgress } from "../utils/dayProgress";
 import { unestimatedIn } from "../utils/batchEstimate";
 import { boardDayOrder } from "../utils/week";
+import { TaskRowSkeletons } from "./Skeleton";
 
 /**
  * The board on a phone or an upright tablet: one bucket at a time.
@@ -41,7 +42,7 @@ const MobileBoard: React.FC = () => {
   const dayjs = useDayJs(settings.language);
   const {
     tasks, allTasks, events, categories,
-    estimatingDay, startEstimating, stopEstimating, estimateTask,
+    estimatingDay, startEstimating, stopEstimating, estimateTask, weekLoading,
   } = useData();
   const { dateOf, layout, currentWeek, thisWeek } = useCalendar();
 
@@ -245,6 +246,13 @@ const MobileBoard: React.FC = () => {
           : dayTasks.map((task) => (
             <MobileTask key={task.id} task={task} />
           ))}
+
+        {/* An empty day only, as on the wide board. */}
+        {weekLoading && dayTasks.length === 0 && (
+          <li>
+            <TaskRowSkeletons count={2} announce={false} />
+          </li>
+        )}
 
         <NewTask dayOfWeek={visibleDay} />
       </ul>

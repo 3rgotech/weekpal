@@ -49,6 +49,21 @@ describe("remembering when we last synced", () => {
 });
 
 describe("starting again", () => {
+    it("forgets which weeks were pulled, since their rows have gone", async () => {
+        const { WeekpalDB } = await import("../../store/db");
+        const { resyncFromServer } = await import("../resyncFence");
+        const db = new WeekpalDB();
+        await db.open();
+
+        localStorage.setItem("tasks-pulled-weeks", JSON.stringify(["2026w43"]));
+        localStorage.setItem("tasks-last-sync-week", "2026w43");
+
+        await resyncFromServer(db);
+
+        expect(localStorage.getItem("tasks-pulled-weeks")).toBeNull();
+        expect(localStorage.getItem("tasks-last-sync-week")).toBeNull();
+    });
+
     it("clears the cached rows and keeps the queue", async () => {
         const { WeekpalDB } = await import("../../store/db");
         const { resyncFromServer } = await import("../resyncFence");

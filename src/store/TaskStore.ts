@@ -1,6 +1,6 @@
 import Task, { WeeklyTask, SomedayTask } from "../data/task";
 import Event from "../data/event";
-import { DayOfWeek, ITaskAdapter, ITaskStore, WeekSummary } from "../types";
+import { DayOfWeek, ITaskAdapter, ITaskStore, WeekState, WeekSummary } from "../types";
 import { getDayJs, weekCodeToDate } from "../utils/dayjs";
 import { classifyFailure } from "../utils/SyncService";
 import { reportSyncFailure, reportSyncHealth } from "../utils/syncStatus";
@@ -13,6 +13,13 @@ import { cachedEventsAreStale, markEventsFresh } from "../utils/calendarFence";
 class TaskStore extends BaseStore implements ITaskStore {
 
     private adapter: ITaskAdapter | null;
+
+    /**
+     * Weeks the server refused outright: the retention gate, saying a week is outside the plan.
+     * Retrying will not change that, so nothing about them is on its way and the sync indicator
+     * has already said why. In memory only, so a plan change is seen on the next load.
+     */
+    private refusedWeeks = new Set<string>();
 
     constructor(adapter?: ITaskAdapter | null) {
         super('task', adapter);
@@ -27,10 +34,31 @@ class TaskStore extends BaseStore implements ITaskStore {
             await this.pull(weekCode);
         }
 
+        return this.cached(weekCode);
+    }
+
+    /** What this browser holds for a week, without going anywhere: the read half of `list`. */
+    async cached(weekCode: string): Promise<Task[]> {
         const weeklyTasks = await this.db.weeklyTasks.where('weekCode').equals(weekCode).toArray();
         const somedayTasks = await this.visibleSomedayTasks(weekCode);
 
         return [...weeklyTasks, ...somedayTasks];
+    }
+
+    /**
+     * Whether an empty week means empty.
+     *
+     * `held`: there is nothing to wait for, because there is no server or a pull has answered for
+     * this week before. `fetching`: never pulled, and a pull can be made. `unavailable`: never
+     * pulled, and none can be. Read from a record rather than from the rows, because a week with
+     * no rows looks the same whether it is empty or has never been asked about.
+     */
+    weekState(weekCode: string): WeekState {
+        if (!this.adapter || wasPulled(weekCode) || this.refusedWeeks.has(weekCode)) {
+            return 'held';
+        }
+
+        return this.canSync('task') ? 'fetching' : 'unavailable';
     }
 
     /**
@@ -237,7 +265,13 @@ class TaskStore extends BaseStore implements ITaskStore {
         } catch (error) {
             // A failed pull is survivable — the local copy is still there — but it must not be
             // silent. A 403 here is the retention gate saying this week is outside the plan.
-            reportSyncFailure(classifyFailure(error));
+            const kind = classifyFailure(error);
+
+            if (kind === 'forbidden') {
+                this.refusedWeeks.add(weekCode);
+            }
+
+            reportSyncFailure(kind);
             console.error(`Could not pull week ${weekCode}:`, error);
         }
     }
@@ -445,9 +479,39 @@ function lastPulledWeek(): string | null {
 function rememberPulledWeek(weekCode: string): void {
     try {
         localStorage.setItem(PULLED_WEEK_KEY, weekCode);
+
+        // Two years of weeks. Most recent last, so the oldest are the ones to fall off.
+        const weeks = [...pulledWeeks().filter((week) => week !== weekCode), weekCode];
+        localStorage.setItem(PULLED_WEEKS_KEY, JSON.stringify(weeks.slice(-PULLED_WEEKS_CAP)));
     } catch {
         // Blocked storage: every week change pulls, which is the safe direction.
     }
+}
+
+const PULLED_WEEKS_KEY = 'tasks-pulled-weeks';
+const PULLED_WEEKS_CAP = 104;
+
+/**
+ * Every week a pull has answered for. Only ever decides whether a skeleton or the unavailable
+ * notice shows: a lost record costs a brief skeleton or a notice, a stale one skips them, and
+ * neither changes what gets pulled.
+ */
+function pulledWeeks(): string[] {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(PULLED_WEEKS_KEY) ?? '[]');
+
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * The throttle's own week counts too: a browser that pulled before this record existed would
+ * otherwise answer from the cache within the throttle and never get to write one.
+ */
+function wasPulled(weekCode: string): boolean {
+    return lastPulledWeek() === weekCode || pulledWeeks().includes(weekCode);
 }
 
 /** A cached summary, or null for anything that is not one — a blocked store, a stale shape. */

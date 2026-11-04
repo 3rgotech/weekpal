@@ -8,6 +8,7 @@ import TaskListHeader from "./TaskListHeader";
 import { dayProgress } from "../utils/dayProgress";
 import VirtualTaskList from "./VirtualTaskList";
 import NewTask from "./NewTask";
+import { TaskRowSkeletons } from "./Skeleton";
 import { useCalendar } from "../contexts/CalendarContext";
 import clsx from "clsx";
 import EventList from "./EventList";
@@ -46,7 +47,7 @@ const TaskList: React.FC<TaskProps> = ({
   const { subscribed } = useAccount();
   const {
     tasks, allTasks, events, categories,
-    estimatingDay, startEstimating, stopEstimating, estimateTask,
+    estimatingDay, startEstimating, stopEstimating, estimateTask, weekLoading,
   } = useData();
   const { activeTaskId, setActiveTaskId } = useShortcuts();
   const dayjs = useDayJs(settings.language);
@@ -360,6 +361,14 @@ const TaskList: React.FC<TaskProps> = ({
               </React.Fragment>
             ))}
         </SortableContext>
+
+        {/* Only an empty column: rows already shown, like Some day's on a week never opened, are
+            not worth hiding behind a guess at what else is coming. */}
+        {weekLoading && filteredTasks.length === 0 && (
+          <li className={clsx(multiColumn && "col-span-full")}>
+            <TaskRowSkeletons count={2} announce={false} />
+          </li>
+        )}
 
         {/* Across the whole row in a grid: "add a task" is the end of the list, not the next
             item in it, and a third of a row is a very small place to type. */}

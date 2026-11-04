@@ -258,8 +258,14 @@ export type SyncFailureKind = 'transient' | 'permanent' | 'conflict' | 'unauthor
 /**
  * STORES (local storage)
  */
+/** Whether a week's empty columns can be believed. See `TaskStore.weekState`. */
+export type WeekState = 'held' | 'fetching' | 'unavailable';
+
 export interface ITaskStore {
   list(weekCode: string): Promise<Task[]>;
+  /** What is held locally for the week, with no pull. */
+  cached(weekCode: string): Promise<Task[]>;
+  weekState(weekCode: string): WeekState;
   leftovers(): Promise<WeeklyTask[]>;
   weekSummary(weekCode: string): Promise<WeekSummary | null>;
   reload(task: Task | string): Promise<Task | null>;

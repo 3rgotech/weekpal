@@ -63,6 +63,16 @@ export async function resyncFromServer(db: WeekpalDB): Promise<void> {
         }
     }
 
+    // Nor can a week still be called held. These are the task store's record of what it has pulled,
+    // and with the tables empty they would pass an emptied week off as an empty one.
+    for (const key of ['tasks-pulled-weeks', 'tasks-last-sync-week']) {
+        try {
+            localStorage.removeItem(key);
+        } catch {
+            // As above.
+        }
+    }
+
     markSynced();
 }
 

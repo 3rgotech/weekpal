@@ -23,6 +23,7 @@ import MobileTopBar from "./components/MobileTopBar";
 import CategoryFocusBar from "./components/CategoryFocusBar";
 import PrintSheet from "./components/PrintSheet";
 import UpdateBar from "./components/UpdateBar";
+import WeekUnavailableNotice from "./components/WeekUnavailableNotice";
 import { useVerticalLayout } from "./utils/layout";
 import { isInstalled } from "./utils/install";
 import AdapterFactory from "./adapter";
@@ -245,6 +246,10 @@ function App() {
                     {/* Under the bar, above the board: it takes its own space rather than
                         floating, so it can never sit on top of the day pills. */}
                     <UpdateBar />
+
+                    {/* Same row treatment: a week that could not reach this device must not look
+                        like a week with nothing in it. */}
+                    <WeekUnavailableNotice />
 
                     {/* Same row treatment, and only present while a category has focus: it is
                         the only way back out, so it belongs on both boards. */}
