@@ -309,6 +309,44 @@ describe("on the vertical layout", () => {
         expect(data.saveCategory).not.toHaveBeenCalled();
     });
 
+    it("collapses every row when it is reopened", () => {
+        const view = open();
+        fireEvent.click(row("Work"));
+        expect(row("Work").getAttribute("aria-expanded")).toBe("true");
+
+        view.rerender(<CategoryModal isOpen={false} onOpenChange={() => { }} />);
+        view.rerender(<CategoryModal isOpen onOpenChange={() => { }} />);
+
+        expect(row("Work").getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("keeps the open row open when categories change while it is open", () => {
+        const view = open();
+        fireEvent.click(row("Work"));
+
+        data.categories = [...data.categories, category("study", "Study")];
+        view.rerender(<CategoryModal isOpen onOpenChange={() => { }} />);
+
+        expect(screen.getByText("Study")).toBeTruthy();
+        expect(row("Work").getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("keeps keywords through a collapse, shows them in the summary, and saves them", async () => {
+        data.categories = [new Category({ id: "a", name: "Sport", color: "sky", eventKeywords: [] })];
+        open();
+
+        fireEvent.click(row("Sport"));
+        fireEvent.change(screen.getByLabelText("category.event_keywords: Sport"), { target: { value: "gym, run" } });
+        fireEvent.click(row("Sport"));
+
+        expect(screen.queryByLabelText("category.event_keywords: Sport")).toBeNull();
+        expect(screen.getByText("gym, run")).toBeTruthy();
+
+        fireEvent.click(screen.getByText("actions.save"));
+        await waitFor(() => expect(data.saveCategory).toHaveBeenCalledTimes(1));
+        expect(data.saveCategory.mock.calls[0][0].eventKeywords).toEqual(["gym", "run"]);
+    });
+
     it("writes out the private hint, and the paid hint only without a plan", () => {
         open();
         fireEvent.click(row("Work"));
