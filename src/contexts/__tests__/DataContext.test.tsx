@@ -7,8 +7,9 @@ import BaseStore from "../../store/BaseStore";
 import TaskStore from "../../store/TaskStore";
 import EventStore from "../../store/EventStore";
 import Event from "../../data/event";
-import { WeeklyTask } from "../../data/task";
-import { ITaskAdapter } from "../../types";
+import ProjectStore from "../../store/ProjectStore";
+import { SomedayTask, WeeklyTask } from "../../data/task";
+import { IProjectAdapter, ITaskAdapter } from "../../types";
 import { isReachable } from "../../utils/connectivity";
 import Task from "../../data/task";
 
@@ -632,5 +633,279 @@ describe("a late local read", () => {
         await act(async () => { releaseCached(); await new Promise((resolve) => setTimeout(resolve, 20)); });
 
         expect(text("tasks")).toBe("fresh");
+    });
+});
+
+describe("loading a backlog", () => {
+    const pull = {
+        resolve: (_rows: SomedayTask[]) => undefined as void,
+        reject: (_error: Error) => undefined as void,
+    };
+
+    const projectAdapter = {
+        list: jest.fn(async () => []),
+        backlog: jest.fn(() => new Promise<SomedayTask[]>((resolve, reject) => {
+            pull.resolve = resolve;
+            pull.reject = reject;
+        })),
+    } as unknown as IProjectAdapter;
+
+    const row = (id: string, order = 0) => new SomedayTask({ id, title: id, projectId: "p1", order });
+
+    const Backlog: React.FC = () => {
+        const { backlogs, backlogLoading, backlogFailed, backlogUnconfirmed, loadBacklog, addTask } = useData();
+
+        return (
+            <div>
+                <p data-testid="held">{"p1" in backlogs ? (backlogs.p1.map((task) => task.id).join(",") || "empty") : "not held"}</p>
+                <p data-testid="backlog-loading">{String(!!backlogLoading.p1)}</p>
+                <p data-testid="backlog-failed">{String(!!backlogFailed.p1)}</p>
+                <p data-testid="backlog-unconfirmed">{String(backlogUnconfirmed.p1)}</p>
+                <button onClick={() => { loadBacklog("p1").catch(() => undefined); }}>load</button>
+                <button onClick={() => { addTask(row("added")); }}>add</button>
+            </div>
+        );
+    };
+
+    const open = (adapterForProjects: IProjectAdapter | null = projectAdapter) => render(
+        <DataProvider projectAdapter={adapterForProjects}><Backlog /></DataProvider>,
+    );
+
+    const seedBacklog = async (rows: SomedayTask[]) => {
+        await (new TaskStore(null) as unknown as { db: { somedayTasks: { bulkPut(r: SomedayTask[]): Promise<unknown> } } }).db.somedayTasks.bulkPut(rows);
+    };
+
+    const load = () => act(async () => { screen.getByText("load").click(); });
+
+    it("holds local rows before the pull lands, without loading, then updates", async () => {
+        await seedBacklog([row("local", 1)]);
+        open();
+
+        await load();
+
+        await waitFor(() => expect(text("held")).toBe("local"));
+        expect(text("backlog-loading")).toBe("false");
+
+        await act(async () => { pull.resolve([row("local", 1), row("fresh", 2)]); });
+
+        await waitFor(() => expect(text("held")).toBe("local,fresh"));
+    });
+
+    it("keeps local rows, quietly, when the pull fails", async () => {
+        await seedBacklog([row("local")]);
+        open();
+
+        await load();
+        await waitFor(() => expect(text("held")).toBe("local"));
+
+        await act(async () => { pull.reject(new Error("down")); });
+        await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+
+        expect(text("held")).toBe("local");
+        expect(text("backlog-failed")).toBe("false");
+    });
+
+    it("is loading with nothing local, and holds what the pull brings", async () => {
+        open();
+
+        await load();
+
+        await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+        expect(text("held")).toBe("not held");
+
+        await act(async () => { pull.resolve([row("pulled")]); });
+
+        await waitFor(() => expect(text("held")).toBe("pulled"));
+        expect(text("backlog-loading")).toBe("false");
+    });
+
+    it("holds an empty list once a pull has said it is empty", async () => {
+        open();
+
+        await load();
+        await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+
+        await act(async () => { pull.resolve([]); });
+
+        await waitFor(() => expect(text("held")).toBe("empty"));
+    });
+
+    it("does not hold anything on failure with nothing local, so the badge keeps its count", async () => {
+        open();
+
+        await load();
+        await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+
+        await act(async () => { pull.reject(new Error("down")); });
+
+        await waitFor(() => expect(text("backlog-failed")).toBe("true"));
+        expect(text("held")).toBe("not held");
+        expect(text("backlog-loading")).toBe("false");
+    });
+
+    it("clears the failure on a retry that works", async () => {
+        open();
+
+        await load();
+        await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+        await act(async () => { pull.reject(new Error("down")); });
+        await waitFor(() => expect(text("backlog-failed")).toBe("true"));
+
+        await load();
+        await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+        expect(text("backlog-failed")).toBe("false");
+
+        await act(async () => { pull.resolve([row("pulled")]); });
+
+        await waitFor(() => expect(text("held")).toBe("pulled"));
+        expect(text("backlog-failed")).toBe("false");
+    });
+
+    it("fails straight away offline, with no loading", async () => {
+        const seen: string[] = [];
+        const Watch: React.FC = () => {
+            seen.push(String(!!useData().backlogLoading.p1));
+
+            return null;
+        };
+
+        (isReachable as jest.Mock).mockReturnValue(false);
+        render(<DataProvider projectAdapter={projectAdapter}><Watch /><Backlog /></DataProvider>);
+
+        await load();
+
+        await waitFor(() => expect(text("backlog-failed")).toBe("true"));
+        expect(seen).not.toContain("true");
+    });
+
+    it("never loads or fails with no adapters", async () => {
+        const seen: string[] = [];
+        const Watch: React.FC = () => {
+            const { backlogLoading, backlogFailed } = useData();
+            seen.push(`${!!backlogLoading.p1}/${!!backlogFailed.p1}`);
+
+            return null;
+        };
+
+        (isReachable as jest.Mock).mockReturnValue(false);
+        render(<DataProvider><Watch /><Backlog /></DataProvider>);
+
+        await load();
+
+        await waitFor(() => expect(text("held")).toBe("empty"));
+        expect(new Set(seen)).toEqual(new Set(["false/false"]));
+    });
+
+    it("leaves the list unconfirmed on local rows, and confirms it once a pull answers", async () => {
+        await seedBacklog([row("local", 1)]);
+        open();
+        await load();
+
+        await waitFor(() => expect(text("held")).toBe("local"));
+        expect(text("backlog-unconfirmed")).toBe("true");
+
+        await act(async () => { pull.resolve([row("local", 1)]); });
+
+        await waitFor(() => expect(text("backlog-unconfirmed")).toBe("false"));
+    });
+
+    it("stays confirmed through a later failed refresh", async () => {
+        await seedBacklog([row("local", 1)]);
+        open();
+        await load();
+        await act(async () => { pull.resolve([row("local", 1)]); });
+        await waitFor(() => expect(text("backlog-unconfirmed")).toBe("false"));
+
+        await load();
+        await act(async () => { pull.reject(new Error("down")); });
+        await settle();
+
+        expect(text("backlog-unconfirmed")).toBe("false");
+        expect(text("backlog-failed")).toBe("false");
+    });
+
+    it("keeps the failure, unconfirmed, through a local add and a retry that fails too", async () => {
+        (isReachable as jest.Mock).mockReturnValue(false);
+        open();
+        await load();
+        await waitFor(() => expect(text("backlog-failed")).toBe("true"));
+
+        await act(async () => { screen.getByText("add").click(); });
+        await waitFor(() => expect(text("held")).toBe("added"));
+        expect(text("backlog-failed")).toBe("true");
+        expect(text("backlog-unconfirmed")).toBe("true");
+
+        await load();
+        await settle();
+
+        expect(text("backlog-failed")).toBe("true");
+        expect(text("held")).toBe("added");
+    });
+
+    describe("when calls overlap", () => {
+        const twoPulls = async () => {
+            open();
+            await load();
+            await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+            const first = { ...pull };
+
+            await load();
+            await waitFor(() => expect(pull.resolve).not.toBe(first.resolve));
+
+            return { first, second: { ...pull } };
+        };
+
+        it("keeps loading when the first lands", async () => {
+            const { first, second } = await twoPulls();
+
+            await act(async () => { first.resolve([row("first")]); });
+            await settle();
+
+            expect(text("backlog-loading")).toBe("true");
+            expect(text("held")).toBe("not held");
+
+            await act(async () => { second.resolve([row("second")]); });
+
+            await waitFor(() => expect(text("backlog-loading")).toBe("false"));
+        });
+
+        it("does not let a slow failure undo a later success", async () => {
+            const { first, second } = await twoPulls();
+
+            await act(async () => { second.resolve([row("second")]); });
+            await waitFor(() => expect(text("held")).toBe("second"));
+
+            await act(async () => { first.reject(new Error("down")); });
+            await settle();
+
+            expect(text("held")).toBe("second");
+            expect(text("backlog-failed")).toBe("false");
+            expect(text("backlog-unconfirmed")).toBe("false");
+        });
+
+        it("does not strand the skeleton when the local read rejects", async () => {
+            open();
+            await load();
+            await waitFor(() => expect(text("backlog-loading")).toBe("true"));
+
+            jest.spyOn(ProjectStore.prototype, "cachedBacklog").mockRejectedValue(new Error("gone"));
+            await act(async () => { pull.resolve([]); });
+
+            await waitFor(() => expect(text("backlog-loading")).toBe("false"));
+        });
+    });
+
+    it("shows a task added to a backlog that could not be fetched", async () => {
+        // Offline, in an empty or unfetched project. The list was opened and no fetch is coming to
+        // bring the new task in, so without this it is written and never appears.
+        (isReachable as jest.Mock).mockReturnValue(false);
+        open();
+
+        await load();
+        await waitFor(() => expect(text("backlog-failed")).toBe("true"));
+
+        await act(async () => { screen.getByText("add").click(); });
+
+        await waitFor(() => expect(text("held")).toBe("added"));
     });
 });

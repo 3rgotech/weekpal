@@ -94,6 +94,7 @@
     "some_day_hint": "Ideas and tasks for later"
   },
   "actions": {
+    "retry": "Try again",
     "add_task": "Add task",
     "category_filter": "Filter by category",
     "complete_task": "Complete task",
@@ -279,6 +280,7 @@
     "empty": "No projects yet. A project is a list you pull tasks from into your week.",
     "none_in_focus": "No projects in the category you are focused on.",
     "no_tasks": "Nothing waiting in this project.",
+    "backlog_failed": "These tasks couldn't be loaded.",
     "add": "Add project",
     "placeholder": "New project…",
     "delete": "Delete project",

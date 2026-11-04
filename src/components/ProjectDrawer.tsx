@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Button } from "@heroui/react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, PanelRightOpen } from "lucide-react";
@@ -11,6 +12,7 @@ import DraggableTask from "./DraggableTask";
 import IconButton from "./IconButton";
 import NewTask from "./NewTask";
 import ProjectModal from "./ProjectModal";
+import { TaskRowSkeletons } from "./Skeleton";
 import { projectMatchesFocus } from "../utils/categories";
 import { useShortcuts } from "../contexts/ShortcutsContext";
 
@@ -42,15 +44,20 @@ export const ProjectRow: React.FC<ProjectRowProps> = ({
     project, isExpanded, onToggle, onEdit, renderTask = renderDraggableTask, editSize = "xs",
 }) => {
     const { t } = useTranslation();
-    const { categories, backlogs } = useData();
+    const { categories, backlogs, backlogLoading, backlogFailed, backlogUnconfirmed, loadBacklog } = useData();
 
     const category = categories.find((c) => c.id === project.categoryId);
     const tasks = backlogs[project.id] ?? [];
-    // The loaded backlog once there is one — it follows every drag in and out — and the count the
-    // project list arrived with until then.
-    const waiting = project.id in backlogs
+    // The loaded backlog once a pull has confirmed it — it follows every drag in and out — and the
+    // count the project list arrived with until then.
+    const waiting = project.id in backlogs && !backlogUnconfirmed[project.id]
         ? tasks.filter((task) => !task.completed).length
         : project.backlogCount;
+    // The project says tasks are waiting and none are here yet, so "Nothing waiting" would be
+    // wrong beside that very count, whichever way the pull goes.
+    const expected = !(project.id in backlogs) ? (project.backlogCount ?? 0) : 0;
+    // A project counted at 0 has nothing to report missing, so its failure stays out of sight.
+    const failed = backlogFailed[project.id] && (project.backlogCount ?? 0) > 0;
 
     // The list is a drop target whether or not it holds anything — an empty project is exactly
     // where a task most often wants to go.
@@ -107,10 +114,23 @@ export const ProjectRow: React.FC<ProjectRowProps> = ({
                         isOver && "bg-wp-accent-soft ring-1 ring-wp-accent",
                     )}
                 >
-                    {tasks.length === 0 && (
+                    {tasks.length === 0 && expected === 0 && !failed && (
                         <p className="px-1 py-1 text-xs text-wp-muted">
                             {t("projects.no_tasks")}
                         </p>
+                    )}
+
+                    {expected > 0 && backlogLoading[project.id] && (
+                        <TaskRowSkeletons count={Math.min(expected, 3)} className="pb-2" />
+                    )}
+
+                    {failed && (
+                        <div className="flex items-center justify-between gap-2 px-1 py-1">
+                            <p className="min-w-0 text-xs text-wp-muted">{t("projects.backlog_failed")}</p>
+                            <Button size="sm" variant="secondary" className="shrink-0" onPress={() => loadBacklog(project.id)}>
+                                {t("actions.retry")}
+                            </Button>
+                        </div>
                     )}
 
                     <ul className="flex flex-col gap-2">

@@ -303,6 +303,10 @@ export interface IProjectStore {
   delete(project: Project): Promise<void>;
   /** A project's unscheduled tasks, which the week payload deliberately excludes. */
   backlog(projectId: string): Promise<Task[]>;
+  /** What is held locally of the backlog, with no pull. */
+  cachedBacklog(projectId: string): Promise<Task[]>;
+  /** Pull the backlog. False when it could not be brought up to date. */
+  refreshBacklog(projectId: string): Promise<boolean>;
 }
 
 export interface ICategoryStore {

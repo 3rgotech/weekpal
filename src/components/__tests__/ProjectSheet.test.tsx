@@ -34,6 +34,9 @@ const tile = new SomedayTask({ title: "Tile the wall", projectId: "p1" });
 const data = {
     projects: [kitchen],
     backlogs: {} as Record<string, unknown[]>,
+    backlogLoading: {} as Record<string, boolean>,
+    backlogFailed: {} as Record<string, boolean>,
+    backlogUnconfirmed: {} as Record<string, boolean>,
     loadBacklog: jest.fn(async () => undefined),
     categories: [] as unknown[],
     focusedCategory: null as string | null,
@@ -83,6 +86,9 @@ beforeEach(() => {
     jest.clearAllMocks();
     data.projects = [kitchen];
     data.backlogs = {};
+    data.backlogLoading = {};
+    data.backlogFailed = {};
+    data.backlogUnconfirmed = {};
     data.focusedCategory = null;
 });
 
@@ -180,5 +186,17 @@ describe("the projects panel", () => {
         expect(screen.queryByRole("heading", { name: "actions.edit_task" })).toBeNull();
         expect(screen.getByRole("heading", { name: "projects.title" })).toBeTruthy();
         expect(onOpenChange).not.toHaveBeenCalled();
+    });
+});
+
+describe("a backlog that has not arrived", () => {
+    it("loads and fails the same way as in the drawer, since they share a row", () => {
+        data.projects = [new Project({ id: "p1", name: "Kitchen", categoryId: null, backlogCount: 2 })];
+        data.backlogLoading = { p1: true };
+        sheet();
+        expandKitchen();
+
+        expect(screen.getAllByTestId("task-row-skeleton")).toHaveLength(2);
+        expect(screen.queryByText("projects.no_tasks")).toBeNull();
     });
 });

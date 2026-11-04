@@ -28,7 +28,10 @@ const work = new Project({ id: "p1", name: "Kitchen", categoryId: null });
 const data = {
     projects: [work],
     backlogs: {} as Record<string, unknown[]>,
-    loadBacklog: jest.fn(async () => undefined),
+    backlogLoading: {} as Record<string, boolean>,
+    backlogFailed: {} as Record<string, boolean>,
+    backlogUnconfirmed: {} as Record<string, boolean>,
+    loadBacklog: jest.fn(async (_projectId: string) => undefined),
     categories: [] as unknown[],
     focusedCategory: null as string | null,
     addTask: jest.fn(),
@@ -63,6 +66,9 @@ beforeEach(() => {
     projectsOpen = false;
     data.projects = [work];
     data.backlogs = {};
+    data.backlogLoading = {};
+    data.backlogFailed = {};
+    data.backlogUnconfirmed = {};
     data.focusedCategory = null;
 });
 
@@ -157,5 +163,127 @@ describe("the drawer when it is shut", () => {
         render(<ProjectDrawer />);
 
         expect(screen.getByText("projects.title")).toBeInTheDocument();
+    });
+});
+
+describe("a backlog that has not arrived", () => {
+    const counted = (backlogCount: number) => new Project({ id: "p1", name: "Kitchen", categoryId: null, backlogCount });
+    const expand = () => {
+        openDrawer();
+        fireEvent.click(screen.getByText("Kitchen"));
+    };
+
+    it("shows as many skeletons as the count says, up to three, beside the count", () => {
+        data.projects = [counted(5)];
+        data.backlogLoading = { p1: true };
+
+        expand();
+
+        expect(screen.getAllByTestId("task-row-skeleton")).toHaveLength(3);
+        expect(screen.queryByText("projects.no_tasks")).toBeNull();
+        expect(screen.getByRole("status").textContent).toBe("misc.loading");
+    });
+
+    it("shows fewer skeletons for a shorter count", () => {
+        data.projects = [counted(2)];
+        data.backlogLoading = { p1: true };
+
+        expand();
+
+        expect(screen.getAllByTestId("task-row-skeleton")).toHaveLength(2);
+    });
+
+    it("says it failed with a retry, and the badge keeps the count", () => {
+        data.projects = [counted(5)];
+        data.backlogFailed = { p1: true };
+
+        expand();
+
+        expect(screen.getByText("projects.backlog_failed")).toBeTruthy();
+        expect(screen.queryByText("projects.no_tasks")).toBeNull();
+        expect(screen.queryByTestId("task-row-skeleton")).toBeNull();
+        expect(screen.getByTitle("projects.waiting").textContent).toBe("5");
+
+        (data.loadBacklog as jest.Mock).mockClear();
+        fireEvent.click(screen.getByText("actions.retry"));
+
+        expect(data.loadBacklog).toHaveBeenCalledWith("p1");
+    });
+
+    it("draws neither while the local read is still out, so nothing flashes", () => {
+        data.projects = [counted(5)];
+
+        expand();
+
+        expect(screen.queryByTestId("task-row-skeleton")).toBeNull();
+        expect(screen.queryByText("projects.no_tasks")).toBeNull();
+        expect(screen.queryByText("projects.backlog_failed")).toBeNull();
+    });
+
+    it("says nothing is waiting at once for a count of 0, even when the pull failed", () => {
+        data.projects = [counted(0)];
+        data.backlogFailed = { p1: true };
+
+        expand();
+
+        expect(screen.getByText("projects.no_tasks")).toBeTruthy();
+        expect(screen.queryByText("projects.backlog_failed")).toBeNull();
+    });
+
+    it("keeps the project's count while the rows held are unconfirmed", () => {
+        data.projects = [counted(5)];
+        data.backlogs = { p1: [new SomedayTask({ id: "t1", title: "Regrout the tiles", projectId: "p1" })] };
+        data.backlogUnconfirmed = { p1: true };
+
+        expand();
+
+        expect(screen.getByText("Regrout the tiles")).toBeTruthy();
+        expect(screen.getByTitle("projects.waiting").textContent).toBe("5");
+    });
+
+    it("counts the list once a pull has confirmed it", () => {
+        data.projects = [counted(5)];
+        data.backlogs = { p1: [new SomedayTask({ id: "t1", title: "Regrout the tiles", projectId: "p1" })] };
+        data.backlogUnconfirmed = { p1: false };
+
+        expand();
+
+        expect(screen.getByTitle("projects.waiting").textContent).toBe("1");
+    });
+
+    it("keeps the failure line and Retry beside a task added since", () => {
+        data.projects = [counted(5)];
+        data.backlogs = { p1: [new SomedayTask({ id: "t1", title: "Added offline", projectId: "p1" })] };
+        data.backlogFailed = { p1: true };
+        data.backlogUnconfirmed = { p1: true };
+
+        expand();
+
+        expect(screen.getByText("Added offline")).toBeTruthy();
+        expect(screen.getByText("projects.backlog_failed")).toBeTruthy();
+        expect(screen.getByText("actions.retry")).toBeTruthy();
+    });
+
+    it("does not say nothing is waiting while the failure stands, even with the list emptied", () => {
+        data.projects = [counted(5)];
+        data.backlogs = { p1: [] };
+        data.backlogFailed = { p1: true };
+        data.backlogUnconfirmed = { p1: true };
+
+        expand();
+
+        expect(screen.queryByText("projects.no_tasks")).toBeNull();
+        expect(screen.getByText("projects.backlog_failed")).toBeTruthy();
+    });
+
+    it("shows rows rather than a skeleton once any are held", () => {
+        data.projects = [counted(5)];
+        data.backlogLoading = { p1: true };
+        data.backlogs = { p1: [new SomedayTask({ id: "t1", title: "Regrout the tiles", projectId: "p1" })] };
+
+        expand();
+
+        expect(screen.getByText("Regrout the tiles")).toBeTruthy();
+        expect(screen.queryByTestId("task-row-skeleton")).toBeNull();
     });
 });

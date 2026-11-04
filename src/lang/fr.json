@@ -94,6 +94,7 @@
     "some_day_hint": "Idées et tâches pour plus tard"
   },
   "actions": {
+    "retry": "Réessayer",
     "add_task": "Ajouter la tâche",
     "category_filter": "Filtrer les catégories",
     "complete_task": "Marquer comme terminée",
@@ -269,6 +270,7 @@
     "empty": "Aucun projet. Un projet est une liste dans laquelle puiser des tâches pour la semaine.",
     "none_in_focus": "Aucun projet dans la catégorie sur laquelle vous êtes concentré.",
     "no_tasks": "Rien en attente dans ce projet.",
+    "backlog_failed": "Ces tâches n'ont pas pu être chargées.",
     "add": "Ajouter un projet",
     "placeholder": "Nouveau projet…",
     "delete": "Supprimer le projet",

@@ -185,6 +185,15 @@ interface DataContextProps {
   backlogs: Record<string, Task[]>;
   /** Fetch a project's unscheduled tasks; safe to call again for a refresh. */
   loadBacklog: (projectId: string) => Promise<void>;
+  /** Projects with nothing local whose backlog is being pulled now. */
+  backlogLoading: Record<string, boolean>;
+  /** Projects with nothing local whose backlog could not be pulled. */
+  backlogFailed: Record<string, boolean>;
+  /**
+   * True while the rows held for a project are only what happened to be local, with no pull having
+   * answered: the project's own count is then the better number. Absent means trust the list.
+   */
+  backlogUnconfirmed: Record<string, boolean>;
   /** Send a task to a project's backlog: it keeps its identity and loses its week. */
   moveTaskToProject: (task: Task, projectId: string) => Promise<void>;
   /**
@@ -280,6 +289,10 @@ const DataProvider: React.FC<DataProviderProps> = ({
   const projectStore = useMemo(() => new ProjectStore(projectAdapter || undefined), [projectAdapter]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [backlogs, setBacklogs] = useState<Record<string, Task[]>>({});
+  const [backlogLoading, setBacklogLoading] = useState<Record<string, boolean>>({});
+  const [backlogFailed, setBacklogFailed] = useState<Record<string, boolean>>({});
+  const [backlogUnconfirmed, setBacklogUnconfirmed] = useState<Record<string, boolean>>({});
+  const backlogReads = useRef<Record<string, number>>({});
   const [leftovers, setLeftovers] = useState<WeeklyTask[]>([]);
   const [leftoversLoaded, setLeftoversLoaded] = useState(false);
 
@@ -656,6 +669,14 @@ const DataProvider: React.FC<DataProviderProps> = ({
 
     setTasks((prevTasks) => mergeTaskChanges(prevTasks, updated, currentWeek, isBacklogTask));
 
+    updated.filter(isBacklogTask).forEach((task) => {
+      const projectId = task.projectId as string;
+
+      if (backlogFailed[projectId]) {
+        setBacklogUnconfirmed((prev) => ({ ...prev, [projectId]: prev[projectId] ?? true }));
+      }
+    });
+
     setBacklogs((prevBacklogs) => {
       const next: Record<string, Task[]> = {};
 
@@ -668,12 +689,14 @@ const DataProvider: React.FC<DataProviderProps> = ({
       updated.filter(isBacklogTask).forEach((task) => {
         const projectId = task.projectId as string;
 
-        // A backlog nobody has opened is not filled in here: it is fetched whole when it is.
-        if (next[projectId] === undefined) {
+        // A backlog nobody has opened is not filled in here: it is fetched whole when it is. One
+        // that was opened and could not be fetched has no fetch coming, so a task added to it
+        // offline starts the list.
+        if (next[projectId] === undefined && !backlogFailed[projectId]) {
           return;
         }
 
-        next[projectId] = [...next[projectId], task].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        next[projectId] = [...(next[projectId] ?? []), task].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       });
 
       return next;
@@ -685,8 +708,64 @@ const DataProvider: React.FC<DataProviderProps> = ({
       return;
     }
 
-    const backlog = await projectStore.backlog(projectId);
-    setBacklogs((prev) => ({ ...prev, [projectId]: backlog }));
+    const hold = (rows: Task[]) => setBacklogs((prev) => ({ ...prev, [projectId]: rows }));
+    const unconfirmed = () => setBacklogUnconfirmed((prev) => ({ ...prev, [projectId]: prev[projectId] ?? true }));
+
+    // A double Retry, or a collapse and re-expand: only the last call asked gets to say anything,
+    // or the first to land would clear the skeleton and a slow failure would undo a later success.
+    const read = (backlogReads.current[projectId] ?? 0) + 1;
+    backlogReads.current[projectId] = read;
+    const latest = () => backlogReads.current[projectId] === read;
+
+    try {
+      // `id in backlogs` is what tells the badge to count the list rather than trust the number the
+      // project arrived with. So it is set only by rows or by a pull that answered: a failure with
+      // nothing local must not turn a badge of 5 into 0.
+      const local = await projectStore.cachedBacklog(projectId);
+
+      if (!latest()) {
+        return;
+      }
+
+      if (local.length > 0) {
+        hold(local);
+        unconfirmed();
+      } else {
+        setBacklogFailed((prev) => ({ ...prev, [projectId]: false }));
+
+        if (projectStore.canSync("project")) {
+          setBacklogLoading((prev) => ({ ...prev, [projectId]: true }));
+        }
+      }
+
+      const refreshed = await projectStore.refreshBacklog(projectId);
+      const rows = await projectStore.cachedBacklog(projectId);
+
+      if (!latest()) {
+        return;
+      }
+
+      if (refreshed || rows.length > 0) {
+        hold(rows);
+      }
+
+      if (refreshed) {
+        setBacklogUnconfirmed((prev) => ({ ...prev, [projectId]: false }));
+      } else if (rows.length > 0) {
+        unconfirmed();
+      }
+
+      // Rows held by a normal local read stay quiet. Rows a task added since the failure put there
+      // do not make up for what never arrived, so a failure already showing stays.
+      setBacklogFailed((prev) => ({
+        ...prev,
+        [projectId]: !refreshed && (rows.length === 0 || !!prev[projectId]),
+      }));
+    } finally {
+      if (latest()) {
+        setBacklogLoading((prev) => ({ ...prev, [projectId]: false }));
+      }
+    }
   }, [projectStore]);
 
   const addTask = (task: WeeklyTask | SomedayTask): boolean => {
@@ -1301,6 +1380,9 @@ const DataProvider: React.FC<DataProviderProps> = ({
         deleteProject,
         backlogs,
         loadBacklog,
+        backlogLoading,
+        backlogFailed,
+        backlogUnconfirmed,
         moveTaskToProject,
       }}
     >

@@ -75,37 +75,62 @@ class ProjectStore extends BaseStore implements IProjectStore {
      * brings them down — and `TaskStore`'s reconcile is written to leave them alone.
      */
     async backlog(projectId: string): Promise<Task[]> {
-        if (this.canSync('project') && this.adapter) {
-            try {
-                const tasks = await this.adapter.backlog(projectId);
-                const pending = await this.syncService.pendingEntityIds('task');
-                const incoming = tasks.filter((task) => !pending.has(task.id));
-                const returnedIds = new Set(tasks.map((task) => task.id));
+        await this.refreshBacklog(projectId);
 
-                const stale = (await this.db.somedayTasks.toArray())
-                    .filter((task) => task.projectId === projectId
-                        && !returnedIds.has(task.id)
-                        && !pending.has(task.id))
-                    .map((task) => task.id);
+        return this.cachedBacklog(projectId);
+    }
 
-                await this.db.transaction('rw', this.db.somedayTasks, async () => {
-                    await this.db.somedayTasks.bulkDelete(stale);
-                    if (incoming.length > 0) {
-                        await this.db.somedayTasks.bulkPut(incoming as SomedayTask[]);
-                    }
-                });
-
-                reportSyncHealth('ok');
-            } catch (error) {
-                // A failed pull still shows whatever is cached.
-                reportSyncFailure(classifyFailure(error));
-                console.error(`Could not pull the backlog for project ${projectId}:`, error);
-            }
-        }
-
+    /** What this browser holds of a backlog, without going anywhere: the read half of `backlog`. */
+    async cachedBacklog(projectId: string): Promise<Task[]> {
         return (await this.db.somedayTasks.toArray())
             .filter((task) => task.projectId === projectId)
             .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    }
+
+    /**
+     * Bring one backlog up to date, and say whether that worked.
+     *
+     * True with no adapter, where the local rows are the whole truth; false when the server cannot
+     * be reached or the pull failed, where they may not be. A failure is reported rather than
+     * thrown: the rows that were here are still fine to show.
+     */
+    async refreshBacklog(projectId: string): Promise<boolean> {
+        if (!this.adapter) {
+            return true;
+        }
+
+        if (!this.canSync('project')) {
+            return false;
+        }
+
+        try {
+            const tasks = await this.adapter.backlog(projectId);
+            const pending = await this.syncService.pendingEntityIds('task');
+            const incoming = tasks.filter((task) => !pending.has(task.id));
+            const returnedIds = new Set(tasks.map((task) => task.id));
+
+            const stale = (await this.db.somedayTasks.toArray())
+                .filter((task) => task.projectId === projectId
+                    && !returnedIds.has(task.id)
+                    && !pending.has(task.id))
+                .map((task) => task.id);
+
+            await this.db.transaction('rw', this.db.somedayTasks, async () => {
+                await this.db.somedayTasks.bulkDelete(stale);
+                if (incoming.length > 0) {
+                    await this.db.somedayTasks.bulkPut(incoming as SomedayTask[]);
+                }
+            });
+
+            reportSyncHealth('ok');
+
+            return true;
+        } catch (error) {
+            reportSyncFailure(classifyFailure(error));
+            console.error(`Could not pull the backlog for project ${projectId}:`, error);
+
+            return false;
+        }
     }
 
     async reload(project: string | Project): Promise<Project | null> {
