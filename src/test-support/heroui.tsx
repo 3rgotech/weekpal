@@ -37,6 +37,9 @@ const compound = <T extends P>(base: any, parts: T): typeof base & T =>
 export const Button = pressable;
 export const ButtonGroup = box();
 export const Spinner = () => <div>spinner</div>;
+export const Skeleton = ({ animationType, ...props }: P) => (
+    <div data-testid="skeleton" data-animation={animationType} {...filter(props)} />
+);
 export const Label = box("span");
 /** A section heading. React-aria's collections only recognise this, not a Label. */
 export const Header = box("span");
