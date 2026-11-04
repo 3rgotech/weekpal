@@ -61,6 +61,7 @@ export const DEFAULT_SETTINGS: Settings = {
     thisWeekLimit: 0,
     hardLimits: false,
     completionResort: false,
+    openEditorOnCreate: false,
     workingDayHours: 0,
     subtaskDisplay: "percentage",
     // The board everyone has had: the days off stacked into one column. Presets are Pro (R14).

@@ -109,6 +109,11 @@ export interface Settings {
    */
   completionResort: boolean;
   /**
+   * Whether adding a task opens its editor. Off, so the input re-arms for the next task: capturing
+   * several in a row is what it is for.
+   */
+  openEditorOnCreate: boolean;
+  /**
    * How long a working day is, in hours, before anything is booked into it.
    *
    * 0 is the feature off. It is the denominator for measuring a day in hours rather than in

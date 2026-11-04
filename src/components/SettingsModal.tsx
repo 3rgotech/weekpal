@@ -246,6 +246,17 @@ const SettingsModal: React.FC = () => {
                       ]}
                     />
                   </Row>
+
+                  <Row label={t("settings.openEditorOnCreate")}>
+                    <Segmented
+                      value={settings.openEditorOnCreate}
+                      onChange={(openEditorOnCreate) => updateSettings({ openEditorOnCreate })}
+                      options={[
+                        { value: false, label: t("settings.openEditorKeepAdding") },
+                        { value: true, label: t("settings.openEditorOpen") },
+                      ]}
+                    />
+                  </Row>
                 </Tabs.Panel>
 
                 <Tabs.Panel id="week" className={PANEL_CLASS}>

@@ -27,6 +27,7 @@ describe("DEFAULT_SETTINGS", () => {
     "thisWeekLimit",
     "hardLimits",
     "completionResort",
+    "openEditorOnCreate",
     "workingDayHours",
     "subtaskDisplay",
     "layoutPreset",
@@ -58,6 +59,7 @@ describe("DEFAULT_SETTINGS", () => {
     // morning jumps, and every card below it shifts up — at the one moment the board should be
     // quiet. The other behaviour is a real preference, so it is offered, not assumed.
     expect(DEFAULT_SETTINGS.completionResort).toBe(false);
+    expect(DEFAULT_SETTINGS.openEditorOnCreate).toBe(false);
   });
 
   it("draws the board it always drew: Monday to Friday, weekend beside them", () => {

@@ -48,6 +48,9 @@ jest.mock("../../contexts/ShortcutsContext", () => ({
     }),
 }));
 jest.mock("../../contexts/CalendarContext", () => ({ useCalendar: () => ({ currentWeek: "2026w10" }) }));
+// `NewTask` reads both; neither is what this file is about.
+jest.mock("../../contexts/SettingsContext", () => ({ useSettings: () => ({ settings: { openEditorOnCreate: false } }) }));
+jest.mock("../../contexts/TaskModalContext", () => ({ useTaskModal: () => ({ open: jest.fn() }) }));
 
 const openDrawer = () => {
     const view = render(<ProjectDrawer />);

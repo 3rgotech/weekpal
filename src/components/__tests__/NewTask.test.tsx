@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import NewTask from "../NewTask";
+import { SomedayTask, WeeklyTask } from "../../data/task";
 
 jest.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string) => key }),
@@ -9,13 +10,19 @@ jest.mock("react-i18next", () => ({
 
 const data = { addTask: jest.fn(), projects: [] as unknown[] };
 
+const settings = { openEditorOnCreate: false };
+const modal = { open: jest.fn() };
+
 jest.mock("../../contexts/DataContext", () => ({ useData: () => data }));
+jest.mock("../../contexts/SettingsContext", () => ({ useSettings: () => ({ settings }) }));
+jest.mock("../../contexts/TaskModalContext", () => ({ useTaskModal: () => modal }));
 jest.mock("../../contexts/CalendarContext", () => ({
     useCalendar: () => ({ currentWeek: "2026w43" }),
 }));
 
 beforeEach(() => {
     jest.clearAllMocks();
+    settings.openEditorOnCreate = false;
 });
 
 const open = () => {
@@ -46,5 +53,68 @@ describe("adding a task", () => {
 
         expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
         expect(data.addTask).not.toHaveBeenCalled();
+    });
+});
+
+describe("after adding a task", () => {
+    beforeEach(() => {
+        jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    /** Past the delay before the input re-arms. */
+    const submit = (title: string) => {
+        fireEvent.change(open(), { target: { value: title } });
+        fireEvent.keyDown(screen.getByPlaceholderText("main.add_new_task"), { key: "Enter" });
+        act(() => {
+            jest.advanceTimersByTime(200);
+        });
+    };
+
+    it("re-arms the input for the next one by default", () => {
+        render(<NewTask dayOfWeek="1" />);
+
+        submit("Call the bank");
+
+        expect(data.addTask).toHaveBeenCalledTimes(1);
+        expect(modal.open).not.toHaveBeenCalled();
+        expect(screen.getByPlaceholderText("main.add_new_task")).toHaveValue("");
+    });
+
+    it("opens the editor on the new task instead when asked to, without re-arming", () => {
+        settings.openEditorOnCreate = true;
+        render(<NewTask dayOfWeek="1" />);
+
+        submit("Call the bank");
+
+        expect(data.addTask).toHaveBeenCalledTimes(1);
+        const opened = modal.open.mock.calls[0][0] as WeeklyTask;
+        expect(opened).toBe(data.addTask.mock.calls[0][0]);
+        expect(opened.title).toBe("Call the bank");
+        expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
+    });
+
+    it("opens the same editor on a task added to a project's backlog", () => {
+        settings.openEditorOnCreate = true;
+        render(<NewTask projectId="p1" />);
+
+        submit("Tile the wall");
+
+        const opened = modal.open.mock.calls[0][0] as SomedayTask;
+        expect(opened).toBeInstanceOf(SomedayTask);
+        expect(opened.projectId).toBe("p1");
+    });
+
+    it("does nothing for an empty title", () => {
+        settings.openEditorOnCreate = true;
+        render(<NewTask dayOfWeek="1" />);
+
+        submit("   ");
+
+        expect(data.addTask).not.toHaveBeenCalled();
+        expect(modal.open).not.toHaveBeenCalled();
     });
 });

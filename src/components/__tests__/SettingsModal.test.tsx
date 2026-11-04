@@ -43,6 +43,15 @@ beforeEach(() => {
 });
 
 describe("the settings dialog", () => {
+    it("offers opening the editor on a new task, off by default", () => {
+        render(<SettingsModal />);
+
+        expect(settings.openEditorOnCreate).toBe(false);
+        fireEvent.click(screen.getByText("settings.openEditorOpen"));
+
+        expect(updateSettings).toHaveBeenCalledWith({ openEditorOnCreate: true });
+    });
+
     it("splits its controls across tabs", () => {
         render(<SettingsModal />);
 

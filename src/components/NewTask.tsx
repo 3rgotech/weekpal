@@ -1,5 +1,7 @@
 import React, { useRef, useState } from "react";
 import { useData } from "../contexts/DataContext";
+import { useSettings } from "../contexts/SettingsContext";
+import { useTaskModal } from "../contexts/TaskModalContext";
 import Task, { SomedayTask } from "../data/task";
 import { DayOfWeek } from "../types";
 import IconButton from "./IconButton";
@@ -19,6 +21,8 @@ interface NewTaskProps {
 const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
   const { currentWeek } = useCalendar();
   const { addTask, projects } = useData();
+  const { settings } = useSettings();
+  const { open } = useTaskModal();
   const { t } = useTranslation();
   const [creatingNewTask, setCreatingNewTask] = useState(false);
   const [inputValue, setInputValue] = useState("");
@@ -53,13 +57,15 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
       if (task) {
         addTask(task);
         handleCancel();
-        setTimeout(() => {
-          setCreatingNewTask(true);
-        }, 100);
+
+        if (settings.openEditorOnCreate) {
+          open(task);
+        } else {
+          setTimeout(() => {
+            setCreatingNewTask(true);
+          }, 100);
+        }
       }
-      setTimeout(() => {
-        setCreatingNewTask(true);
-      }, 100);
     }
   };
 
