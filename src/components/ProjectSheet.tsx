@@ -22,9 +22,9 @@ const renderMobileTask = (task: Task) => <MobileTask key={task.id} task={task} s
  * The projects on the vertical layout: the wide board's drawer, as a full-screen panel.
  *
  * A phone has no room beside the day and no dragging, so a backlog task moves into the week through
- * its own ⋮ menu. The panel stays open while it does, and under the task editor and the project
- * dialog, which are the only things opened from it: backdrop taps are ignored rather than closing
- * a page with no backdrop showing.
+ * its own ⋮ menu. The panel stays open while it does, and under the dialogs opened from it: the
+ * task editor, the project dialog and a deferral badge's escape dialog. Backdrop taps are ignored
+ * rather than closing a page with no backdrop showing.
  */
 const ProjectSheet: React.FC<ProjectSheetProps> = ({ isOpen, onOpenChange }) => {
     const { t } = useTranslation();
