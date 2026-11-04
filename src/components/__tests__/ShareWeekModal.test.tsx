@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import ShareWeekModal from "../ShareWeekModal";
 import Category from "../../data/category";
@@ -8,6 +8,21 @@ import { WeekShare } from "../../types";
 jest.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string, options?: any) => (options?.count !== undefined ? `${key}:${options.count}` : key) }),
 }));
+
+// The stand-in drops a closed dialog at once. The real one stays up while it animates out.
+let animatingOut = false;
+
+jest.mock("@heroui/react", () => {
+    const actual = jest.requireActual<any>("@heroui/react");
+
+    return {
+        ...actual,
+        Modal: Object.assign(
+            ({ children, isOpen }: { children: React.ReactNode; isOpen: boolean }) => (isOpen || animatingOut ? <div>{children}</div> : null),
+            actual.Modal,
+        ),
+    };
+});
 
 const share = (overrides: Partial<WeekShare> = {}): WeekShare => ({
     id: "share-1",
@@ -38,7 +53,28 @@ jest.mock("../../contexts/CalendarContext", () => ({ useCalendar: () => ({ curre
 
 const open = () => render(<ShareWeekModal isOpen onOpenChange={() => { }} />);
 
+/** The list has answered: the loading skeleton has gone. */
+const settled = () => waitFor(() => expect(screen.queryByTestId("skeleton")).toBeNull());
+
+/** A list call that answers when the test says so. */
+const heldList = () => {
+    const held: { resolve: (rows: WeekShare[]) => void; reject: (error: Error) => void } = {
+        resolve: () => undefined,
+        reject: () => undefined,
+    };
+
+    adapter.list.mockImplementationOnce(() => new Promise<WeekShare[]>((resolve, reject) => {
+        held.resolve = resolve;
+        held.reject = reject;
+    }));
+
+    return held;
+};
+
+const create = () => screen.getByText(/share\.(create|recreate)/) as HTMLButtonElement;
+
 beforeEach(() => {
+    animatingOut = false;
     adapter.list.mockClear();
     adapter.share.mockClear();
     adapter.revoke.mockClear();
@@ -59,7 +95,7 @@ describe("sharing a week", () => {
         // The common case is "here is my week" sent to one person. A dialog that demanded three
         // decisions before producing a link is a dialog people close.
         open();
-        await waitFor(() => expect(adapter.list).toHaveBeenCalled());
+        await settled();
 
         fireEvent.click(screen.getByText("share.create"));
 
@@ -120,7 +156,7 @@ describe("sharing a week", () => {
 
     it("passes a typed password through", async () => {
         open();
-        await waitFor(() => expect(adapter.list).toHaveBeenCalled());
+        await settled();
 
         fireEvent.change(screen.getByLabelText("share.password_label", { selector: "input" }), {
             target: { value: "hunter2" },
@@ -158,10 +194,132 @@ describe("sharing a week", () => {
     it("says so when the server refuses", async () => {
         adapter.share.mockImplementation(async () => { throw new Error("nope"); });
         open();
-        await waitFor(() => expect(adapter.list).toHaveBeenCalled());
+        await settled();
 
         fireEvent.click(screen.getByText("share.create"));
 
         await waitFor(() => expect(screen.getByText("share.error")).toBeTruthy());
+    });
+});
+
+describe("while the list has not answered", () => {
+    it("shows a skeleton and will not let Create replace a link nobody can see yet", async () => {
+        const held = heldList();
+        open();
+
+        expect(screen.getByRole("status").textContent).toBe("misc.loading");
+        expect(screen.getAllByTestId("skeleton").length).toBeGreaterThan(0);
+        expect(create().disabled).toBe(true);
+
+        await act(async () => { held.resolve([share()]); });
+
+        expect(screen.queryByTestId("skeleton")).toBeNull();
+        expect(screen.getByDisplayValue("https://weekpal.test/w/abcdef")).toBeTruthy();
+        expect(create().disabled).toBe(false);
+        expect(create().textContent).toBe("share.recreate");
+    });
+
+    it("enables Create once the list says there is no link", async () => {
+        open();
+        await settled();
+
+        expect(create().disabled).toBe(false);
+        expect(create().textContent).toBe("share.create");
+    });
+
+    it("keeps the link on screen while the dialog closes", async () => {
+        adapter.list.mockImplementationOnce(async () => [share()]);
+
+        const view = open();
+        await waitFor(() => expect(screen.getByDisplayValue("https://weekpal.test/w/abcdef")).toBeTruthy());
+
+        animatingOut = true;
+        view.rerender(<ShareWeekModal isOpen={false} onOpenChange={() => { }} />);
+
+        expect(screen.getByDisplayValue("https://weekpal.test/w/abcdef")).toBeTruthy();
+        expect(screen.queryByTestId("skeleton")).toBeNull();
+    });
+
+    it("clears the previous link when reopened", async () => {
+        adapter.list.mockImplementationOnce(async () => [share()]);
+
+        const view = open();
+        await waitFor(() => expect(screen.getByDisplayValue("https://weekpal.test/w/abcdef")).toBeTruthy());
+
+        view.rerender(<ShareWeekModal isOpen={false} onOpenChange={() => { }} />);
+
+        const held = heldList();
+        view.rerender(<ShareWeekModal isOpen onOpenChange={() => { }} />);
+
+        expect(screen.queryByDisplayValue("https://weekpal.test/w/abcdef")).toBeNull();
+        expect(create().disabled).toBe(true);
+        expect(screen.getAllByTestId("skeleton").length).toBeGreaterThan(0);
+
+        await act(async () => { held.resolve([]); });
+    });
+
+    it("ignores an answer superseded by closing and reopening", async () => {
+        const first = heldList();
+        const view = open();
+
+        view.rerender(<ShareWeekModal isOpen={false} onOpenChange={() => { }} />);
+
+        const second = heldList();
+        view.rerender(<ShareWeekModal isOpen onOpenChange={() => { }} />);
+
+        await act(async () => { first.resolve([share()]); });
+
+        expect(screen.queryByDisplayValue("https://weekpal.test/w/abcdef")).toBeNull();
+        expect(create().disabled).toBe(true);
+
+        await act(async () => { second.resolve([]); });
+
+        expect(screen.queryByDisplayValue("https://weekpal.test/w/abcdef")).toBeNull();
+        expect(create().disabled).toBe(false);
+    });
+});
+
+describe("when the list fails", () => {
+    it("says so, keeps Create disabled, and retries", async () => {
+        adapter.list.mockImplementationOnce(async () => { throw new Error("nope"); });
+        open();
+
+        await waitFor(() => expect(screen.getByText("share.error")).toBeTruthy());
+        expect(screen.queryByTestId("skeleton")).toBeNull();
+        expect(create().disabled).toBe(true);
+
+        adapter.list.mockImplementationOnce(async () => [share()]);
+        fireEvent.click(screen.getByText("actions.retry"));
+
+        await waitFor(() => expect(screen.getByDisplayValue("https://weekpal.test/w/abcdef")).toBeTruthy());
+        expect(screen.queryByText("share.error")).toBeNull();
+        expect(screen.queryByText("actions.retry")).toBeNull();
+        expect(create().disabled).toBe(false);
+    });
+
+    it("is disabled again while a retry is out", async () => {
+        adapter.list.mockImplementationOnce(async () => { throw new Error("nope"); });
+        open();
+        await waitFor(() => expect(screen.getByText("actions.retry")).toBeTruthy());
+
+        const held = heldList();
+        fireEvent.click(screen.getByText("actions.retry"));
+
+        expect(create().disabled).toBe(true);
+        expect(screen.getAllByTestId("skeleton").length).toBeGreaterThan(0);
+
+        await act(async () => { held.resolve([]); });
+    });
+
+    it("does not offer a retry when it is the create that failed", async () => {
+        adapter.share.mockImplementationOnce(async () => { throw new Error("nope"); });
+        open();
+        await settled();
+
+        fireEvent.click(screen.getByText("share.create"));
+
+        await waitFor(() => expect(screen.getByText("share.error")).toBeTruthy());
+        expect(screen.queryByText("actions.retry")).toBeNull();
+        expect(create().disabled).toBe(false);
     });
 });

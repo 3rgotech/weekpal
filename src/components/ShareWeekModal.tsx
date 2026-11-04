@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { Button, Modal } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import { WeekShare } from "../types";
 import { useData } from "../contexts/DataContext";
 import { useCalendar } from "../contexts/CalendarContext";
+import { Skeleton, SkeletonGroup } from "./Skeleton";
 
 interface ShareWeekModalProps {
     isOpen: boolean;
@@ -39,6 +40,11 @@ const ShareWeekModal: React.FC<ShareWeekModalProps> = ({ isOpen, onOpenChange })
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
     const [copied, setCopied] = useState(false);
+    // Separate from `failed`, which is about creating and revoking. Until the list has answered,
+    // nobody knows whether Create would replace a live link, so a failed list keeps it disabled.
+    const [loading, setLoading] = useState(true);
+    const [listFailed, setListFailed] = useState(false);
+    const [listAttempt, setListAttempt] = useState(0);
 
     const [password, setPassword] = useState("");
     const [expiry, setExpiry] = useState<string>("never");
@@ -48,20 +54,46 @@ const ShareWeekModal: React.FC<ShareWeekModalProps> = ({ isOpen, onOpenChange })
 
     // Only the live link for *this* week. A share for another week is not this dialog's business,
     // and showing one here would make "turn the link off" ambiguous about which link.
+    //
+    // Reset before the browser paints, so a reopen's first frame has neither the previous link nor a
+    // live Create. Only on the way in: the dialog is still animating out on the way out, and the
+    // link should not turn into a skeleton as it goes.
+    useLayoutEffect(() => {
+        if (isOpen) {
+            setShare(null);
+            setLoading(true);
+            setListFailed(false);
+        }
+    }, [isOpen, shareAdapter, currentWeek, listAttempt]);
+
     useEffect(() => {
         if (!isOpen || !shareAdapter) {
             return;
         }
+
+        let superseded = false;
 
         setFailed(false);
         setCopied(false);
 
         shareAdapter.list()
             .then((shares) => {
-                setShare(shares.find((row) => row.week_number === currentWeek && row.is_viewable) ?? null);
+                if (!superseded) {
+                    setShare(shares.find((row) => row.week_number === currentWeek && row.is_viewable) ?? null);
+                    setLoading(false);
+                }
             })
-            .catch(() => setFailed(true));
-    }, [isOpen, shareAdapter, currentWeek]);
+            .catch(() => {
+                if (!superseded) {
+                    setListFailed(true);
+                    setLoading(false);
+                }
+            });
+
+        return () => {
+            superseded = true;
+        };
+    }, [isOpen, shareAdapter, currentWeek, listAttempt]);
 
     if (!shareAdapter) {
         return null;
@@ -137,6 +169,27 @@ const ShareWeekModal: React.FC<ShareWeekModalProps> = ({ isOpen, onOpenChange })
                                 <p className="text-sm text-wp-muted pt-1">
                                     {t("share.private_note", { count: privateCount })}
                                 </p>
+                            )}
+
+                            {loading && (
+                                <SkeletonGroup className="flex gap-2 pt-4">
+                                    <Skeleton className="flex-1 h-8 rounded-md" />
+                                    <Skeleton className="w-16 h-8 rounded-md" />
+                                </SkeletonGroup>
+                            )}
+
+                            {listFailed && (
+                                <div className="flex items-center justify-between gap-2 pt-4">
+                                    <p className="min-w-0 text-sm text-wp-danger">{t("share.error")}</p>
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        className="shrink-0"
+                                        onPress={() => setListAttempt((attempt) => attempt + 1)}
+                                    >
+                                        {t("actions.retry")}
+                                    </Button>
+                                </div>
                             )}
 
                             {share && (
@@ -228,7 +281,7 @@ const ShareWeekModal: React.FC<ShareWeekModalProps> = ({ isOpen, onOpenChange })
                             <Button variant="secondary" onPress={() => onOpenChange(false)}>
                                 {t("actions.cancel")}
                             </Button>
-                            <Button variant="primary" isDisabled={busy} onPress={createLink}>
+                            <Button variant="primary" isDisabled={busy || loading || listFailed} onPress={createLink}>
                                 {share ? t("share.recreate") : t("share.create")}
                             </Button>
                         </Modal.Footer>

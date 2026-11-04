@@ -27,8 +27,8 @@ const filter = ({
     ...rest
 }: P) => rest;
 
-const pressable = ({ children, onPress, onAction, ...props }: P) => (
-    <button onClick={onPress ?? onAction} {...filter(props)}>{children}</button>
+const pressable = ({ children, onPress, onAction, isDisabled, ...props }: P) => (
+    <button onClick={onPress ?? onAction} disabled={isDisabled} {...filter(props)}>{children}</button>
 );
 
 const compound = <T extends P>(base: any, parts: T): typeof base & T =>
