@@ -328,6 +328,13 @@ describe("on the vertical layout", () => {
         expect(saved.color).toBe("rose");
     });
 
+    it("draws a neutral dot for a stored colour it does not know", () => {
+        data.categories = [category("work", "Work", "mauve")];
+        open();
+
+        expect(row("Work").querySelector(".bg-slate-400")).not.toBeNull();
+    });
+
     it("keeps the same input while typing, rather than remounting it per keystroke", () => {
         open();
 

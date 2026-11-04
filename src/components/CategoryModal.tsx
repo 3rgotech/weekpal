@@ -264,7 +264,7 @@ const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, 
                 {isExpanded
                     ? <ChevronDown size={16} className="shrink-0 text-wp-muted" aria-hidden="true" />
                     : <ChevronRight size={16} className="shrink-0 text-wp-muted" aria-hidden="true" />}
-                <span className={clsx("size-4 shrink-0 rounded-full", COLORS[draft.color].bg)} aria-hidden="true" />
+                <span className={clsx("size-4 shrink-0 rounded-full", COLORS[draft.color]?.bg ?? "bg-slate-400")} aria-hidden="true" />
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span className={clsx("truncate text-sm font-semibold", name === "" ? "text-wp-muted" : "text-wp-fg")}>
                         {name === "" ? t("category.placeholder") : name}
