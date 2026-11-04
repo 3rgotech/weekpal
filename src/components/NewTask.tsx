@@ -133,6 +133,8 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
               placeholder={t("main.add_new_task")}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
+                  // Cancels this input only, not a panel it happens to sit in.
+                  e.stopPropagation();
                   handleCancel();
                 } else if (e.key === "Enter") {
                   handleSubmit();

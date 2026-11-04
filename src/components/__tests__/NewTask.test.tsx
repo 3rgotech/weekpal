@@ -56,6 +56,18 @@ describe("adding a task", () => {
     });
 });
 
+describe("pressing Escape in the input", () => {
+    it("cancels the input and goes no further, so a panel around it stays open", () => {
+        const onKeyDown = jest.fn();
+        render(<div onKeyDown={onKeyDown}><NewTask dayOfWeek="1" /></div>);
+
+        fireEvent.keyDown(open(), { key: "Escape" });
+
+        expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
+        expect(onKeyDown).not.toHaveBeenCalled();
+    });
+});
+
 describe("after adding a task", () => {
     beforeEach(() => {
         jest.useFakeTimers();
