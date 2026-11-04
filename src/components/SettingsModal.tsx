@@ -47,6 +47,12 @@ const PANEL_CLASS =
     "mt-0 px-6 pt-1.5 pb-2.5 max-h-[calc(100dvh-16rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto";
 
 /**
+ * The footer's two buttons, on one row even in French on the narrowest phone. The font size has
+ * to be said out loud: the shell's `.modal__footer .button` fixes it at 13px whatever the size.
+ */
+const FOOTER_BUTTON_CLASS = "whitespace-nowrap text-[11px] px-2.5";
+
+/**
  * The settings dialog.
  *
  * Four tabs rather than one long column: the board's settings outgrew a single scroll once the
@@ -559,13 +565,15 @@ const SettingsModal: React.FC = () => {
                             release notes sitting on top of a form the user then has to dismiss
                             twice. */}
                         <Modal.Footer className="mt-0 flex-wrap justify-between gap-3 border-t border-wp-border bg-wp-surface px-6 py-3.5">
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-nowrap items-center gap-2 min-w-0">
                                 {/* Beside the release notes because they are the same kind of
                                     thing: not a setting, but something a person comes to this
                                     dialog looking for. The tour has to be replayable — it runs
                                     once, on the day somebody understands the product least. */}
                                 <Button
                                     variant="secondary"
+                                    size="sm"
+                                    className={FOOTER_BUTTON_CLASS}
                                     onPress={() => {
                                         closeSettingsModal();
                                         startTour();
@@ -577,6 +585,8 @@ const SettingsModal: React.FC = () => {
                                 {changelogAvailable && (
                                     <Button
                                         variant="secondary"
+                                        size="sm"
+                                        className={FOOTER_BUTTON_CLASS}
                                         onPress={() => {
                                             closeSettingsModal();
                                             openChangelog();

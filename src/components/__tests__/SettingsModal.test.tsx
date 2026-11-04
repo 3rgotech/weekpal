@@ -17,6 +17,10 @@ jest.mock("../../contexts/SettingsContext", () => ({
     useSettings: () => ({ settings, updateSettings, settingsOverlay: overlay }),
 }));
 
+jest.mock("../../contexts/ChangelogContext", () => ({
+    useChangelog: () => ({ available: true, openChangelog: jest.fn() }),
+}));
+
 const data = { categories: [] as Category[], reloadBoard: jest.fn(async () => undefined) };
 
 jest.mock("../../contexts/DataContext", () => ({ useData: () => data }));
@@ -43,6 +47,20 @@ beforeEach(() => {
 });
 
 describe("the settings dialog", () => {
+    it("keeps the tour and changelog buttons on one row", () => {
+        render(<SettingsModal />);
+
+        const tour = screen.getByText("tour.replay").closest("button") as HTMLElement;
+        const changelog = screen.getByText("changelog.title").closest("button") as HTMLElement;
+
+        expect(tour.parentElement).toBe(changelog.parentElement);
+        expect(tour.parentElement?.className).toContain("flex-nowrap");
+        [tour, changelog].forEach((button) => {
+            expect(button.className).toContain("whitespace-nowrap");
+            expect(button.className).toContain("text-[11px]");
+        });
+    });
+
     it("offers opening the editor on a new task, off by default", () => {
         render(<SettingsModal />);
 
