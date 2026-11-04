@@ -59,6 +59,8 @@ describe("the settings dialog", () => {
             expect(button.className).toContain("whitespace-nowrap");
             expect(button.className).toContain("text-[11px]");
         });
+        // The English pair is too wide for a 320px phone otherwise.
+        expect(tour.querySelector("svg")?.getAttribute("class")).toContain("max-sm:hidden");
     });
 
     it("offers opening the editor on a new task, off by default", () => {

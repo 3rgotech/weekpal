@@ -47,10 +47,12 @@ const PANEL_CLASS =
     "mt-0 px-6 pt-1.5 pb-2.5 max-h-[calc(100dvh-16rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto";
 
 /**
- * The footer's two buttons, on one row even in French on the narrowest phone. The font size has
- * to be said out loud: the shell's `.modal__footer .button` fixes it at 13px whatever the size.
+ * The footer's two buttons, on one row in either language on the narrowest phone, where the English
+ * pair only fits once the tour button drops its icon and the footer gives up some padding. The font
+ * size has to be said out loud: the shell's `.modal__footer .button` fixes it at 13px whatever the
+ * size.
  */
-const FOOTER_BUTTON_CLASS = "whitespace-nowrap text-[11px] px-2.5";
+const FOOTER_BUTTON_CLASS = "whitespace-nowrap text-[11px] px-2";
 
 /**
  * The settings dialog.
@@ -564,7 +566,7 @@ const SettingsModal: React.FC = () => {
                             settings dialog closes on the way: two stacked dialogs would leave the
                             release notes sitting on top of a form the user then has to dismiss
                             twice. */}
-                        <Modal.Footer className="mt-0 flex-wrap justify-between gap-3 border-t border-wp-border bg-wp-surface px-6 py-3.5">
+                        <Modal.Footer className="mt-0 flex-wrap justify-between gap-3 border-t border-wp-border bg-wp-surface px-6 max-sm:px-4 py-3.5">
                             <div className="flex flex-nowrap items-center gap-2 min-w-0">
                                 {/* Beside the release notes because they are the same kind of
                                     thing: not a setting, but something a person comes to this
@@ -579,7 +581,7 @@ const SettingsModal: React.FC = () => {
                                         startTour();
                                     }}
                                 >
-                                    <Compass size={15} className="text-wp-accent" />
+                                    <Compass size={15} className="text-wp-accent max-sm:hidden" />
                                     {t("tour.replay")}
                                 </Button>
                                 {changelogAvailable && (
