@@ -309,6 +309,22 @@ describe("on the vertical layout", () => {
         expect(data.saveCategory).not.toHaveBeenCalled();
     });
 
+    it("writes out the private hint, and the paid hint only without a plan", () => {
+        open();
+        fireEvent.click(row("Work"));
+
+        expect(screen.getByText("category.private_hint")).toBeTruthy();
+        expect(screen.queryByText("category.day_limit_paid")).toBeNull();
+    });
+
+    it("tells an account without the plan why the limit is disabled", () => {
+        account.subscribed = false;
+        open();
+        fireEvent.click(row("Work"));
+
+        expect(screen.getByText("category.day_limit_paid")).toBeTruthy();
+    });
+
     it("scrolls a new row into view", () => {
         open();
 

@@ -298,15 +298,20 @@ const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, 
                         />
                     </FieldCaption>
 
-                    <div className="flex items-end justify-between gap-3">
-                        <FieldCaption text={t("category.day_limit")}>
-                            <DayLimitField draft={draft} onEdit={onEdit} subscribed={subscribed} />
-                        </FieldCaption>
+                    {/* The hints are written out: the wide layout's `title`s never show on touch. */}
+                    <FieldCaption text={t("category.day_limit")}>
+                        <DayLimitField draft={draft} onEdit={onEdit} subscribed={subscribed} />
+                        {!subscribed && (
+                            <p className="text-xs text-wp-muted">{t("category.day_limit_paid")}</p>
+                        )}
+                    </FieldCaption>
 
-                        <label className="flex h-9 items-center gap-2 text-sm text-wp-fg" title={t("category.private_hint")}>
+                    <div className="flex flex-col gap-1">
+                        <label className="flex items-center gap-2 text-sm text-wp-fg">
                             <PrivateField draft={draft} onEdit={onEdit} />
                             <span aria-hidden="true">{t("category.private")}</span>
                         </label>
+                        <p className="text-xs text-wp-muted">{t("category.private_hint")}</p>
                     </div>
 
                     <KeywordsField draft={draft} onEdit={onEdit} className="gap-1" />
