@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import FeedbackModal from "../FeedbackModal";
 
@@ -56,6 +56,42 @@ describe("on a phone", () => {
         // Not a form control at all, so AutoFill has nothing to claim it as.
         expect(field.tagName).not.toBe("TEXTAREA");
         expect(field.getAttribute("autocorrect")).toBe("on");
+    });
+
+    it("keeps the box out of reach for a moment after opening, then lets a tap in", async () => {
+        window.matchMedia = ((query: string) => ({ matches: false, media: query })) as never;
+        jest.useFakeTimers();
+
+        try {
+            open();
+            await act(async () => { });
+
+            const field = screen.getByRole("textbox");
+            expect(field.getAttribute("contenteditable")).toBe("false");
+
+            act(() => {
+                jest.advanceTimersByTime(299);
+            });
+            expect(field.getAttribute("contenteditable")).toBe("false");
+
+            act(() => {
+                jest.advanceTimersByTime(1);
+            });
+            expect(field.getAttribute("contenteditable")).toBe("plaintext-only");
+            expect(document.activeElement).not.toBe(field);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it("leaves a mouse alone: editable and focused straight away", async () => {
+        window.matchMedia = ((query: string) => ({ matches: true, media: query })) as never;
+        open();
+        await act(async () => { });
+
+        const field = screen.getByRole("textbox");
+        expect(field.getAttribute("contenteditable")).toBe("plaintext-only");
+        expect(document.activeElement).toBe(field);
     });
 });
 

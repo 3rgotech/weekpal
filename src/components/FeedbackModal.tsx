@@ -184,6 +184,9 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ adapter, isOpen, onOpenCh
     );
 };
 
+/** How long the message box stays out of reach on a touch screen after the dialog opens. */
+const FOCUS_LOCK_MS = 300;
+
 interface MessageFieldProps {
     value: string;
     onChange: (value: string) => void;
@@ -204,10 +207,23 @@ interface MessageFieldProps {
  * unsent keeps what had been typed.
  *
  * Focused straight away only with a mouse. On a phone the keyboard rising on open pushed the
- * dialog out of view before anyone had chosen a kind.
+ * dialog out of view before anyone had chosen a kind. The board never focuses it there, yet the
+ * keyboard still rose, from something a jsdom or a desktop emulator does not reproduce — so on
+ * touch the box is not editable at all for a moment, and the only way in is a later tap on it.
  */
 const MessageField: React.FC<MessageFieldProps> = ({ value, onChange, label, placeholder }) => {
     const ref = useRef<HTMLDivElement>(null);
+    const [locked, setLocked] = useState(() => !prefersAutoFocus());
+
+    useEffect(() => {
+        if (!locked) {
+            return;
+        }
+
+        const timer = setTimeout(() => setLocked(false), FOCUS_LOCK_MS);
+
+        return () => clearTimeout(timer);
+    }, [locked]);
 
     useLayoutEffect(() => {
         const box = ref.current;
@@ -233,7 +249,7 @@ const MessageField: React.FC<MessageFieldProps> = ({ value, onChange, label, pla
                 aria-multiline="true"
                 aria-label={label}
                 aria-placeholder={placeholder}
-                contentEditable="plaintext-only"
+                contentEditable={locked ? "false" : "plaintext-only"}
                 suppressContentEditableWarning
                 autoCorrect="on"
                 autoCapitalize="sentences"
