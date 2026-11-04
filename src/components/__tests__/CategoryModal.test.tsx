@@ -265,6 +265,90 @@ describe("event keywords (#36)", () => {
     });
 });
 
+describe("when the categories change while the dialog is open", () => {
+    const rerender = (view: ReturnType<typeof open>) => view.rerender(<CategoryModal isOpen onOpenChange={() => { }} />);
+    const name = (value: string) => screen.getByDisplayValue(value);
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        data.categories = [category("a", "Work"), category("b", "Home")];
+    });
+
+    it("keeps an unsaved edit when another category is deleted", async () => {
+        const view = open();
+        fireEvent.change(name("Work"), { target: { value: "Office" } });
+
+        data.categories = [data.categories[0]];
+        rerender(view);
+
+        expect(screen.queryByDisplayValue("Home")).toBeNull();
+        expect(name("Office")).toBeTruthy();
+
+        fireEvent.click(screen.getByText("actions.save"));
+        await waitFor(() => expect(data.saveCategory).toHaveBeenCalledTimes(1));
+        expect(data.saveCategory.mock.calls[0][0].name).toBe("Office");
+    });
+
+    it("keeps an unsaved edit, and shows what else arrived, when a sync comes in", () => {
+        const view = open();
+        fireEvent.change(name("Work"), { target: { value: "Office" } });
+
+        data.categories = [data.categories[0], category("b", "House"), category("c", "Study")];
+        rerender(view);
+
+        expect(name("Office")).toBeTruthy();
+        expect(name("House")).toBeTruthy();
+        expect(name("Study")).toBeTruthy();
+    });
+
+    it("merges field by field: an edited colour survives a rename from elsewhere", async () => {
+        const view = open();
+        fireEvent.click(within(screen.getAllByRole("radiogroup")[0]).getByRole("radio", { name: "rose" }));
+
+        data.categories = [category("a", "Office"), data.categories[1]];
+        rerender(view);
+
+        fireEvent.click(screen.getByText("actions.save"));
+        await waitFor(() => expect(data.saveCategory).toHaveBeenCalledTimes(1));
+
+        const saved = data.saveCategory.mock.calls[0][0];
+        expect(saved.name).toBe("Office");
+        expect(saved.color).toBe("rose");
+    });
+
+    it("keeps a row added here that has not been saved", () => {
+        const view = open();
+        fireEvent.click(screen.getByText("category.add"));
+        fireEvent.change(screen.getAllByRole("textbox", { name: "category.name" }).at(-1) as HTMLElement, { target: { value: "Fresh" } });
+
+        data.categories = [data.categories[0]];
+        rerender(view);
+
+        expect(name("Fresh")).toBeTruthy();
+    });
+
+    it("drops the row of a category deleted elsewhere, even with edits in it", () => {
+        const view = open();
+        fireEvent.change(name("Home"), { target: { value: "House" } });
+
+        data.categories = [data.categories[0]];
+        rerender(view);
+
+        expect(screen.queryByDisplayValue("House")).toBeNull();
+    });
+
+    it("still forgets half-finished edits when it is closed and reopened", () => {
+        const view = open();
+        fireEvent.change(name("Work"), { target: { value: "Office" } });
+
+        view.rerender(<CategoryModal isOpen={false} onOpenChange={() => { }} />);
+        rerender(view);
+
+        expect(name("Work")).toBeTruthy();
+        expect(screen.queryByDisplayValue("Office")).toBeNull();
+    });
+});
+
 describe("on the vertical layout", () => {
     beforeEach(() => {
         vertical = true;

@@ -47,6 +47,47 @@ const toDraft = (category: Category): Draft => ({
     isNew: false,
 });
 
+/**
+ * The rows after the categories changed underneath an open dialog: a sync, or a row deleted here.
+ *
+ * Three-way, field by field, against what each row was seeded from. What the user has edited
+ * stands, and everything they have not follows the server, so a colour changed here survives a
+ * rename arriving from another device and neither is lost when Save writes the whole row. A
+ * category that is gone takes its row with it, and rows never saved stay at the bottom.
+ */
+const mergeDrafts = (held: Draft[], seededFrom: Map<string, Draft>, fresh: Draft[]): Draft[] => {
+    const merged = fresh.map((incoming) => {
+        const draft = held.find((row) => row.id === incoming.id);
+        const base = seededFrom.get(incoming.id);
+
+        if (!draft) {
+            return incoming;
+        }
+
+        // A new row, just stored by the save loop: it has no seed to compare against.
+        if (!base) {
+            return { ...draft, isNew: false };
+        }
+
+        const keep = <K extends keyof Draft>(field: K): Draft[K] => (
+            draft[field] !== base[field] ? draft[field] : incoming[field]
+        );
+
+        return {
+            ...incoming,
+            name: keep("name"),
+            color: keep("color"),
+            dayLimit: keep("dayLimit"),
+            isPrivate: keep("isPrivate"),
+            keywords: keep("keywords"),
+        };
+    });
+
+    const stored = new Set(fresh.map((incoming) => incoming.id));
+
+    return [...merged, ...held.filter((row) => row.isNew && !stored.has(row.id))];
+};
+
 /** "standup, 1:1 , gym" → ["standup", "1:1", "gym"]. */
 const parseKeywords = (text: string | null): string[] | null =>
     text === null ? null : text.split(",").map((word) => word.trim()).filter((word) => word !== "");
@@ -353,13 +394,26 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
     const [expanded, setExpanded] = useState<string | null>(null);
     const [added, setAdded] = useState<string | null>(null);
 
+    const seededFrom = useRef(new Map<string, Draft>());
+    const wasOpen = useRef(false);
+
     // Re-seeded each time it opens, so a modal closed on half-finished edits does not reopen
-    // holding them — and so a category changed on another device shows up rather than being
-    // overwritten by a stale row.
+    // holding them. A category changed while it is open is merged in instead: it shows up rather
+    // than being overwritten by a stale row, without costing the edits in the other rows.
     useEffect(() => {
-        if (isOpen) {
-            setDrafts(categories.map(toDraft));
+        if (!isOpen) {
+            wasOpen.current = false;
+
+            return;
         }
+
+        const opening = !wasOpen.current;
+        const fresh = categories.map(toDraft);
+        const previous = seededFrom.current;
+
+        wasOpen.current = true;
+        seededFrom.current = new Map(fresh.map((draft) => [draft.id, draft]));
+        setDrafts((current) => (opening ? fresh : mergeDrafts(current, previous, fresh)));
     }, [isOpen, categories]);
 
     // On opening only: a category synced in from elsewhere should not close the row in use.
