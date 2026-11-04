@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Spinner, Tabs, TextArea, TextField } from "@heroui/react";
 import { useTranslation } from "react-i18next";
 import Task from "../data/task";
@@ -7,6 +7,7 @@ import HistoryEntry from "../data/history";
 import { useData } from "../contexts/DataContext";
 import useDayJs, { capitalised } from "../utils/dayjs";
 import IconButton from "./IconButton";
+import { Skeleton, SkeletonGroup } from "./Skeleton";
 
 /**
  * The notes thread and the changelog for one task.
@@ -22,6 +23,12 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
     const { noteStore, historyAdapter, categories, projects, setNotesCount } = useData();
 
     const [notes, setNotes] = useState<Note[]>([]);
+    // Whether a pull has answered for this thread, since when the local rows are the whole of it.
+    const notesKnown = useRef(false);
+    // What the card says now. Not `task.notesCount`: that is the copy the modal opened with.
+    const cardCount = useRef(task.notesCount);
+    const [notesPhase, setNotesPhase] = useState<"reading" | "refreshing" | "settled" | "failed">("reading");
+    const notesRead = useRef(0);
     const [history, setHistory] = useState<HistoryEntry[] | null>(null);
     const [loadingHistory, setLoadingHistory] = useState(false);
     const [historyFailed, setHistoryFailed] = useState(false);
@@ -30,20 +37,77 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editingBody, setEditingBody] = useState("");
 
-    const refreshNotes = useCallback(async () => {
+    const correctCard = (count: number) => {
+        if (cardCount.current !== count) {
+            cardCount.current = count;
+            setNotesCount(task, count);
+        }
+    };
+
+    /**
+     * What is held goes on screen at once, then the pull refreshes it behind that.
+     *
+     * The card's count is corrected from a pull that answered, never from the local rows before
+     * one: those may be 2 of 5, and a count of 5 with nothing local and no answer means the notes
+     * are somewhere else, not that there are none.
+     *
+     * @param delta a note was just written here: how many it added or removed. Until a pull has
+     *              answered the card moves by that much, as the local rows do not speak for the
+     *              thread; after one, they do.
+     */
+    const refreshNotes = useCallback(async (delta: number | null = null) => {
         if (!noteStore) {
             return;
         }
-        const listed = await noteStore.list(task.id);
 
-        setNotes(listed);
-        // So the card's notes icon follows a note added, deleted or synced from elsewhere.
-        setNotesCount(task, listed.length);
+        const read = ++notesRead.current;
+
+        if (delta !== null && !notesKnown.current) {
+            correctCard(Math.max(0, cardCount.current + delta));
+        }
+
+        const local = await noteStore.cached(task.id);
+
+        if (read !== notesRead.current) {
+            return;
+        }
+
+        setNotes(local);
+
+        if (delta !== null && notesKnown.current) {
+            correctCard(local.length);
+        }
+
+        if (noteStore.canSync("note")) {
+            setNotesPhase("refreshing");
+        }
+
+        if (!(await noteStore.refresh(task.id))) {
+            if (read === notesRead.current) {
+                setNotesPhase("failed");
+            }
+
+            return;
+        }
+
+        const refreshed = await noteStore.cached(task.id);
+
+        if (read === notesRead.current) {
+            notesKnown.current = true;
+            setNotes(refreshed);
+            setNotesPhase("settled");
+            correctCard(refreshed.length);
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- the task's id is what matters
     }, [noteStore, task.id]);
 
     useEffect(() => {
-        refreshNotes();
+        notesKnown.current = false;
+        cardCount.current = task.notesCount;
+        setNotes([]);
+        setNotesPhase("reading");
+        void refreshNotes();
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the task's id is what matters
     }, [refreshNotes]);
 
     /** Fetched when the tab is opened rather than with the modal: most task edits never look. */
@@ -72,7 +136,7 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
 
         setDraft("");
         await noteStore.create(new Note({ taskId: task.id, body }));
-        await refreshNotes();
+        await refreshNotes(1);
     };
 
     const saveEdit = async (note: Note) => {
@@ -84,7 +148,7 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
         note.body = body;
         setEditingId(null);
         await noteStore.update(note);
-        await refreshNotes();
+        await refreshNotes(0);
     };
 
     const removeNote = async (note: Note) => {
@@ -93,13 +157,37 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
         }
 
         await noteStore.delete(note);
-        await refreshNotes();
+        await refreshNotes(-1);
     };
+
+    // Nothing here, and the card says there should be. Until something settles that, "No notes"
+    // would be a claim nobody can back.
+    const notesExpected = notes.length === 0 && !notesKnown.current && cardCount.current > 0;
 
     const notesTab = (
         <div className="flex flex-col gap-2.5">
-            {notes.length === 0 && (
+            {notes.length === 0 && !notesExpected && (
                 <p className="text-xs text-wp-muted">{t("task.notes.empty")}</p>
+            )}
+
+            {notesExpected && notesPhase === "refreshing" && (
+                <SkeletonGroup className="flex flex-col gap-2.5">
+                    {Array.from({ length: Math.min(cardCount.current, 3) }, (_, index) => (
+                        <div
+                            key={index}
+                            aria-hidden="true"
+                            data-testid="note-skeleton"
+                            className="flex flex-col gap-2 rounded-lg border border-wp-border bg-wp-card p-3"
+                        >
+                            <Skeleton className="h-3 w-3/4" />
+                            <Skeleton className="h-2.5 w-1/4" />
+                        </div>
+                    ))}
+                </SkeletonGroup>
+            )}
+
+            {notesExpected && notesPhase === "failed" && (
+                <p className="text-xs text-wp-muted">{t("task.notes.unavailable")}</p>
             )}
 
             {notes.map((note) => (

@@ -732,11 +732,9 @@ const DataProvider: React.FC<DataProviderProps> = ({
     return overLimit;
   };
 
+  // No "already that count" check: a caller holds the copy it opened with, whose count may be long
+  // out of date, and it knows better than that copy whether anything changed.
   const setNotesCount = (task: Task, count: number) => {
-    if (task.notesCount === count) {
-      return;
-    }
-
     // A copy of the same class, not a mutation: the board re-renders on a new object, and the
     // modal's copy of the task should not change under it.
     const counted = Object.assign(Object.create(Object.getPrototypeOf(task)), task, { notesCount: count }) as Task;

@@ -163,6 +163,7 @@
     "notes": {
       "title": "Notes",
       "empty": "Aucune note sur cette tâche.",
+      "unavailable": "Ces notes n'ont pas pu être chargées. Elles ne sont pas encore sur cet appareil.",
       "placeholder": "Écrire une note…",
       "add": "Ajouter une note",
       "edit": "Modifier la note",

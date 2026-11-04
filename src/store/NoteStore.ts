@@ -26,7 +26,26 @@ class NoteStore extends BaseStore implements INoteStore {
             await this.pull(taskId);
         }
 
+        return this.cached(taskId);
+    }
+
+    /** What this browser holds for a task, without going anywhere: the read half of `list`. */
+    async cached(taskId: string): Promise<Note[]> {
         return this.db.taskNotes.where('taskId').equals(taskId).sortBy('createdAt');
+    }
+
+    /**
+     * Bring one task's notes up to date, and say whether that worked.
+     *
+     * True with no adapter, where the local rows are the whole truth; false when the server cannot
+     * be reached or the pull failed, where they may not be.
+     */
+    async refresh(taskId: string): Promise<boolean> {
+        if (!this.adapter) {
+            return true;
+        }
+
+        return this.canSync('note') ? this.pull(taskId) : false;
     }
 
     /**
@@ -34,9 +53,9 @@ class NoteStore extends BaseStore implements INoteStore {
      * it, so a local note missing from the response was deleted elsewhere. Rows with a queued
      * write are left alone — they are the ones the server has not heard about yet.
      */
-    private async pull(taskId: string): Promise<void> {
+    private async pull(taskId: string): Promise<boolean> {
         if (!this.adapter) {
-            return;
+            return false;
         }
 
         try {
@@ -58,10 +77,14 @@ class NoteStore extends BaseStore implements INoteStore {
             });
 
             reportSyncHealth('ok');
+
+            return true;
         } catch (error) {
             // A failed pull is not a failed read: the local notes are still shown.
             reportSyncFailure(classifyFailure(error));
             console.error(`Could not pull notes for task ${taskId}:`, error);
+
+            return false;
         }
     }
 

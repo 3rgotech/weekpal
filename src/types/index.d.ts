@@ -285,6 +285,10 @@ export interface IEventStore {
  */
 export interface INoteStore {
   list(taskId: string): Promise<Note[]>;
+  /** What is held locally for the task, with no pull. */
+  cached(taskId: string): Promise<Note[]>;
+  /** Pull the task's notes. False when they could not be brought up to date. */
+  refresh(taskId: string): Promise<boolean>;
   reload(note: Note | string): Promise<Note | null>;
   create(note: Note): Promise<Note>;
   update(note: Note): Promise<Note>;
