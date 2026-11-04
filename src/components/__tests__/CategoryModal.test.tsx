@@ -481,6 +481,14 @@ describe("on the vertical layout", () => {
         expect(saved.color).toBe("rose");
     });
 
+    it("draws bigger swatches with room between them", () => {
+        open();
+        fireEvent.click(row("Work"));
+
+        expect(screen.getByRole("radiogroup").className).toContain("gap-2");
+        screen.getAllByRole("radio").forEach((swatch) => expect(swatch.className).toContain("size-8"));
+    });
+
     it("draws a neutral dot for a stored colour it does not know", () => {
         data.categories = [category("work", "Work", "mauve")];
         open();
@@ -520,6 +528,15 @@ describe("on the vertical layout", () => {
 });
 
 describe("on the wide layout", () => {
+    it("keeps its swatches four across at their smaller size", () => {
+        data.categories = [category("a", "Work")];
+        open();
+
+        expect(screen.getByRole("radiogroup").className).toContain("grid-cols-4");
+        expect(screen.getByRole("radiogroup").className).toContain("gap-1");
+        screen.getAllByRole("radio").forEach((swatch) => expect(swatch.className).toContain("size-6"));
+    });
+
     it("does not scroll when a row is added", () => {
         scrollIntoView.mockClear();
         open();

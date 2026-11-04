@@ -109,13 +109,17 @@ interface FieldProps {
  * The picker is the sixteen colours themselves. A dropdown would name them, and nobody picks a
  * category colour by reading the word "fuchsia". `className` sets the columns: four by four on a
  * wide card, so every row is full and each reads as a band of the wheel — warm, green, blue, then
- * purple to pink — and however many fit across a phone.
+ * purple to pink — and however many fit across a phone, where `swatchClass` makes them bigger for
+ * a thumb. Drawn bigger rather than given a wider invisible target: packed this tight, the targets
+ * would overlap.
  */
-const ColorField: React.FC<FieldProps & { className: string }> = ({ draft, onEdit, className }) => {
+const ColorField: React.FC<FieldProps & { className: string; swatchClass?: string }> = ({
+    draft, onEdit, className, swatchClass = "size-6",
+}) => {
     const { t } = useTranslation();
 
     return (
-        <div className={clsx("grid gap-1", className)} role="radiogroup" aria-label={t("category.color")}>
+        <div className={clsx("grid", className)} role="radiogroup" aria-label={t("category.color")}>
             {COLOR_NAMES.map((color) => (
                 <button
                     key={color}
@@ -125,7 +129,8 @@ const ColorField: React.FC<FieldProps & { className: string }> = ({ draft, onEdi
                     aria-label={color}
                     onClick={() => onEdit(draft.id, { color })}
                     className={clsx(
-                        "w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition",
+                        "rounded-full flex items-center justify-center cursor-pointer transition",
+                        swatchClass,
                         COLORS[color].bg,
                         draft.color === color
                             ? "ring-2 ring-offset-2 ring-wp-accent ring-offset-wp-card"
@@ -335,7 +340,8 @@ const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, 
                         <ColorField
                             draft={draft}
                             onEdit={onEdit}
-                            className="grid-cols-[repeat(auto-fill,minmax(1.75rem,1fr))] justify-items-center py-1"
+                            className="grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-2 justify-items-center py-1"
+                            swatchClass="size-8"
                         />
                     </FieldCaption>
 
@@ -555,7 +561,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
                                 />
                             ) : (
                                 <div key={draft.id} className="flex items-start gap-3 rounded-xl border border-wp-border bg-wp-card p-3">
-                                    <ColorField draft={draft} onEdit={edit} className="grid-cols-4 shrink-0" />
+                                    <ColorField draft={draft} onEdit={edit} className="grid-cols-4 gap-1 shrink-0" />
 
                                     <div className="flex flex-1 min-w-0 flex-col gap-3">
                                     <div className="flex items-start gap-3">
