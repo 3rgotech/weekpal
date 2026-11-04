@@ -9,6 +9,7 @@ import ShortcutsHelp from "../components/ShortcutsHelp";
 import { boardOrder, deferTarget, isTypingTarget, nextTask } from "../utils/shortcuts";
 import { chipForKey } from "../utils/batchEstimate";
 import { boardDayOrder } from "../utils/week";
+import { useVerticalLayout } from "../utils/layout";
 
 interface ShortcutsContextProps {
     /** The task the keyboard is pointed at, or null when the board has no selection. */
@@ -21,6 +22,10 @@ interface ShortcutsContextProps {
     /** The projects drawer beside the week, which `p` opens and closes. */
     projectsOpen: boolean;
     setProjectsOpen: (open: boolean) => void;
+    /** The vertical layout's full-screen panel. Apart from the wide drawer's state, so rotating a
+        tablet with the drawer open pops nothing. */
+    projectSheetOpen: boolean;
+    setProjectSheetOpen: (open: boolean) => void;
 }
 
 const ShortcutsContext = createContext<ShortcutsContextProps | undefined>(undefined);
@@ -54,6 +59,16 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [helpOpen, setHelpOpen] = useState(false);
     const [leftoversOpen, setLeftoversOpen] = useState(false);
     const [projectsOpen, setProjectsOpen] = useState(false);
+    const [projectSheetOpen, setProjectSheetOpen] = useState(false);
+    const vertical = useVerticalLayout();
+
+    // The panel belongs to the vertical board: rotating away closes it, and it stays closed on the
+    // way back rather than popping up over whatever is there by then.
+    useEffect(() => {
+        if (!vertical) {
+            setProjectSheetOpen(false);
+        }
+    }, [vertical]);
 
     // What the keys can reach is exactly what the board is showing: the category filter has
     // already been applied to `tasks`, completed tasks are skipped when they are hidden, and the
@@ -118,7 +133,7 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
             }
 
             // While a dialog is up, the board is not what the keys are aimed at.
-            if (helpOpen || taskModalIsOpen || leftoversOpen) {
+            if (helpOpen || taskModalIsOpen || leftoversOpen || projectSheetOpen) {
                 return;
             }
 
@@ -177,7 +192,12 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                     return;
                 case "p":
                     event.preventDefault();
-                    setProjectsOpen(!projectsOpen);
+                    if (!vertical) {
+                        setProjectsOpen(!projectsOpen);
+                    } else if (!(event.target instanceof Element && event.target.closest("[role=dialog]"))) {
+                        // Not over a dialog this context does not track, such as the settings.
+                        setProjectSheetOpen(true);
+                    }
                     return;
                 case "t":
                     event.preventDefault();
@@ -242,6 +262,8 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         taskModalIsOpen,
         leftoversOpen,
         projectsOpen,
+        projectSheetOpen,
+        vertical,
         settings.showCompletedTasks,
         estimatingDay,
         estimateTask,
@@ -269,6 +291,8 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
                 setLeftoversOpen,
                 projectsOpen,
                 setProjectsOpen,
+                projectSheetOpen,
+                setProjectSheetOpen,
             }}
         >
             {children}
@@ -290,6 +314,8 @@ const useShortcuts = (): ShortcutsContextProps => useContext(ShortcutsContext) ?
     setLeftoversOpen: () => { },
     projectsOpen: false,
     setProjectsOpen: () => { },
+    projectSheetOpen: false,
+    setProjectSheetOpen: () => { },
 };
 
 export { ShortcutsContext, ShortcutsProvider, useShortcuts };

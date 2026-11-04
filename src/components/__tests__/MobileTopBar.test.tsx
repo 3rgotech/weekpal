@@ -8,7 +8,12 @@ jest.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-const shortcuts = { setLeftoversOpen: jest.fn(), projectsOpen: true };
+const shortcuts = {
+    setLeftoversOpen: jest.fn(),
+    projectsOpen: true,
+    projectSheetOpen: false,
+    setProjectSheetOpen: jest.fn(),
+};
 
 jest.mock("../../contexts/DataContext", () => ({
     useData: () => ({ leftovers: [], feedbackAdapter: {}, reloadBoard: jest.fn(async () => undefined) }),
@@ -32,6 +37,7 @@ jest.mock("../ProjectSheet", () => ({
 
 beforeEach(() => {
     jest.clearAllMocks();
+    shortcuts.projectSheetOpen = false;
 });
 
 describe("the phone menu", () => {
@@ -40,6 +46,13 @@ describe("the phone menu", () => {
 
         expect(screen.queryByText("the panel")).toBeNull();
         fireEvent.click(screen.getByText("projects.title"));
+
+        expect(shortcuts.setProjectSheetOpen).toHaveBeenCalledWith(true);
+    });
+
+    it("shows the panel when the shortcuts say it is open, as the p key does", () => {
+        shortcuts.projectSheetOpen = true;
+        render(<MobileTopBar />);
 
         expect(screen.getByText("the panel")).toBeTruthy();
     });

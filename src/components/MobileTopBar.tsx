@@ -31,12 +31,9 @@ const MobileTopBar: React.FC = () => {
   const { settings, updateSettings, openSettingsModal } = useSettings();
   const { leftovers, feedbackAdapter, reloadBoard } = useData();
   const { canInstall, needsManualSteps, install } = useInstallPrompt();
-  const { setLeftoversOpen } = useShortcuts();
+  const { setLeftoversOpen, projectSheetOpen, setProjectSheetOpen } = useShortcuts();
   const [installSteps, setInstallSteps] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  // Local rather than the shortcuts' `projectsOpen`, which is the wide drawer's: rotating a tablet
-  // with the drawer open should not pop a sheet.
-  const [projectSheetOpen, setProjectSheetOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { accountUrl, signupUrl, loginUrl } = getEnvConfig();
 

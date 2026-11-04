@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { ShortcutsProvider, useShortcuts } from "../ShortcutsContext";
@@ -46,6 +46,9 @@ const calendar = {
 
 jest.mock("../CalendarContext", () => ({ useCalendar: () => calendar }));
 jest.mock("../TaskModalContext", () => ({ useTaskModal: () => modal }));
+
+let vertical = false;
+jest.mock("../../utils/layout", () => ({ useVerticalLayout: () => vertical }));
 
 const Probe = () => {
     const { activeTaskId } = useShortcuts();
@@ -247,6 +250,69 @@ describe("the keys that act on the board rather than on a task", () => {
 
         press("p");
         expect(screen.getByTestId("projects").textContent).toBe("shut");
+    });
+
+    describe("p on the vertical layout", () => {
+        const Panel = () => {
+            const { projectsOpen, projectSheetOpen } = useShortcuts();
+
+            return (
+                <>
+                    <span data-testid="drawer">{projectsOpen ? "open" : "shut"}</span>
+                    <span data-testid="sheet">{projectSheetOpen ? "open" : "shut"}</span>
+                </>
+            );
+        };
+        const tree = <ShortcutsProvider><Panel /></ShortcutsProvider>;
+        const sheet = () => screen.getByTestId("sheet").textContent;
+
+        beforeEach(() => {
+            vertical = true;
+            data.tasks = [weekly("a", "1", 0)];
+        });
+
+        afterEach(() => {
+            vertical = false;
+        });
+
+        it("opens the panel and leaves the wide drawer's state alone", () => {
+            render(tree);
+
+            press("p");
+
+            expect(sheet()).toBe("open");
+            expect(screen.getByTestId("drawer").textContent).toBe("shut");
+        });
+
+        it("stays out of the way while another dialog holds focus", () => {
+            render(<>{tree}<div role="dialog"><button>inside</button></div></>);
+
+            press("p", screen.getByText("inside"));
+
+            expect(sheet()).toBe("shut");
+        });
+
+        it("turns the board's keys off while the panel is up", () => {
+            render(tree);
+
+            press("p");
+            press("ArrowLeft");
+
+            expect(calendar.goToPreviousWeek).not.toHaveBeenCalled();
+        });
+
+        it("closes the panel on leaving the layout, and does not bring it back", () => {
+            const view = render(tree);
+            press("p");
+
+            vertical = false;
+            view.rerender(<ShortcutsProvider><Panel /></ShortcutsProvider>);
+            expect(sheet()).toBe("shut");
+
+            vertical = true;
+            view.rerender(<ShortcutsProvider><Panel /></ShortcutsProvider>);
+            expect(sheet()).toBe("shut");
+        });
     });
 
     it("walks the weeks with the arrow keys, and comes back with t", () => {
