@@ -139,6 +139,7 @@
     "empty": "Aucune catégorie pour l'instant. Elles colorent vos tâches et alimentent le filtre.",
     "day_limit": "Max par jour",
     "no_limit": "Aucune",
+    "summary_limit": "Max {{count}}/jour",
     "day_limit_paid": "Une limite quotidienne par catégorie fait partie de l'offre payante.",
     "private": "Privée",
     "private_hint": "Jamais incluse dans une semaine partagée",

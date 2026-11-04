@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Button, Description, Input, Label, Modal, TextField } from "@heroui/react";
-import { Check, Plus, Trash } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import clsx from "clsx";
 import { useData } from "../contexts/DataContext";
@@ -9,6 +9,7 @@ import Category from "../data/category";
 import { CategoryColor } from "../types";
 import { COLORS } from "../utils/color";
 import { newId } from "../utils/id";
+import { useVerticalLayout } from "../utils/layout";
 import IconButton from "./IconButton";
 
 interface CategoryModalProps {
@@ -50,6 +51,266 @@ const toDraft = (category: Category): Draft => ({
 const parseKeywords = (text: string | null): string[] | null =>
     text === null ? null : text.split(",").map((word) => word.trim()).filter((word) => word !== "");
 
+type EditDraft = (id: string, changes: Partial<Draft>) => void;
+
+interface FieldProps {
+    draft: Draft;
+    onEdit: EditDraft;
+}
+
+/*
+ * The fields of one row, shared by both layouts. Declared here rather than inside the modal: a
+ * component declared in a parent's body is a new one on every render, and the input being typed
+ * into would lose focus on each keystroke.
+ */
+
+/**
+ * The picker is the sixteen colours themselves. A dropdown would name them, and nobody picks a
+ * category colour by reading the word "fuchsia". `className` sets the columns: four by four on a
+ * wide card, so every row is full and each reads as a band of the wheel — warm, green, blue, then
+ * purple to pink — and however many fit across a phone.
+ */
+const ColorField: React.FC<FieldProps & { className: string }> = ({ draft, onEdit, className }) => {
+    const { t } = useTranslation();
+
+    return (
+        <div className={clsx("grid gap-1", className)} role="radiogroup" aria-label={t("category.color")}>
+            {COLOR_NAMES.map((color) => (
+                <button
+                    key={color}
+                    type="button"
+                    role="radio"
+                    aria-checked={draft.color === color}
+                    aria-label={color}
+                    onClick={() => onEdit(draft.id, { color })}
+                    className={clsx(
+                        "w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition",
+                        COLORS[color].bg,
+                        draft.color === color
+                            ? "ring-2 ring-offset-2 ring-wp-accent ring-offset-wp-card"
+                            // Full strength: faded, the swatches showed a
+                            // pastel palette that no tag is drawn in.
+                            : "hover:scale-110",
+                    )}
+                >
+                    {draft.color === color && (
+                        <Check size={14} className="text-white" aria-hidden="true" />
+                    )}
+                </button>
+            ))}
+        </div>
+    );
+};
+
+const NameField: React.FC<FieldProps> = ({ draft, onEdit }) => {
+    const { t } = useTranslation();
+
+    return (
+        <TextField
+            aria-label={t("category.name")}
+            value={draft.name}
+            onChange={(name: string) => onEdit(draft.id, { name })}
+            className="flex-1 min-w-0"
+        >
+            <Input placeholder={t("category.placeholder")} />
+        </TextField>
+    );
+};
+
+/**
+ * Disabled rather than hidden without a plan: a control you can see and cannot use says the
+ * feature exists, where an absent one says nothing at all. The server refuses a limit from an
+ * unpaid account either way.
+ */
+const DayLimitField: React.FC<FieldProps & { subscribed: boolean }> = ({ draft, onEdit, subscribed }) => {
+    const { t } = useTranslation();
+
+    return (
+        <TextField
+            aria-label={t("category.day_limit")}
+            value={draft.dayLimit === null ? "" : `${draft.dayLimit}`}
+            onChange={(value: string) => {
+                const parsed = parseInt(value, 10);
+
+                onEdit(draft.id, {
+                    dayLimit: Number.isInteger(parsed) && parsed > 0
+                        ? Math.min(parsed, 50)
+                        : null,
+                });
+            }}
+            isDisabled={!subscribed}
+            className="w-24 shrink-0"
+        >
+            <Input
+                type="number"
+                min={1}
+                max={50}
+                placeholder={t("category.no_limit")}
+                title={subscribed ? undefined : t("category.day_limit_paid")}
+            />
+        </TextField>
+    );
+};
+
+/**
+ * Free on every plan, unlike the limit beside it. A privacy control behind a paywall is not a
+ * privacy control — and this one is the whole reason someone can share a week without reading it
+ * through first.
+ */
+const PrivateField: React.FC<FieldProps> = ({ draft, onEdit }) => {
+    const { t } = useTranslation();
+
+    return (
+        <input
+            type="checkbox"
+            checked={draft.isPrivate}
+            onChange={(event) => onEdit(draft.id, { isPrivate: event.target.checked })}
+            aria-label={`${t("category.private")}: ${draft.name}`}
+            title={t("category.private_hint")}
+            className="size-4 accent-wp-accent"
+        />
+    );
+};
+
+/**
+ * #36, under the name, inside the card: a list of words needs the width, and it has to read as
+ * this category's. Labelled in words, because a placeholder alone did not say what the field was
+ * for. Hidden for an older copy that never loaded the keywords.
+ */
+const KeywordsField: React.FC<FieldProps & { className: string }> = ({ draft, onEdit, className }) => {
+    const { t } = useTranslation();
+
+    if (draft.keywords === null) {
+        return null;
+    }
+
+    return (
+        <TextField
+            value={draft.keywords}
+            onChange={(keywords: string) => onEdit(draft.id, { keywords })}
+            className={className}
+        >
+            <Label className="text-xs font-semibold text-wp-fg-secondary">
+                {t("category.event_keywords_label")}
+            </Label>
+            {/* Named after the category as well: six fields all
+                called the same thing are one field to a screen reader. */}
+            <Input
+                aria-label={`${t("category.event_keywords")}: ${draft.name}`}
+                placeholder={t("category.event_keywords_placeholder")}
+            />
+            <Description className="text-xs text-wp-muted">
+                {t("category.event_keywords_hint")}
+            </Description>
+        </TextField>
+    );
+};
+
+const DeleteButton: React.FC<{ draft: Draft; onRemove: (draft: Draft) => Promise<void> }> = ({ draft, onRemove }) => {
+    const { t } = useTranslation();
+
+    return (
+        <IconButton
+            icon="trash"
+            size="sm"
+            tooltip={t("category.delete")}
+            onClick={() => { void onRemove(draft); }}
+            iconClass="text-wp-danger"
+        />
+    );
+};
+
+/** A field's name, drawn above it where the wide layout's column headings have no room. */
+const FieldCaption: React.FC<{ text: string; className?: string; children: React.ReactNode }> = ({ text, className, children }) => (
+    <div className={clsx("flex flex-col gap-1 min-w-0", className)}>
+        <span aria-hidden="true" className="text-xs font-semibold text-wp-fg-secondary">{text}</span>
+        {children}
+    </div>
+);
+
+interface AccordionRowProps extends FieldProps {
+    subscribed: boolean;
+    isExpanded: boolean;
+    onToggle: () => void;
+    onRemove: (draft: Draft) => Promise<void>;
+}
+
+/**
+ * One category on the vertical layout: a line saying what it holds, opening onto its fields.
+ *
+ * The wide card's four fixed columns overlap at phone width, and one under the other they make a
+ * list too long to compare colours in. The summary is drawn from the draft, so edits to a row
+ * still show once it is closed. They are saved by the dialog's Save, as on the wide layout.
+ */
+const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, isExpanded, onToggle, onRemove }) => {
+    const { t } = useTranslation();
+    const name = draft.name.trim();
+
+    // A limit only counts with the plan: the save drops it otherwise, so the summary does too.
+    const details = [
+        subscribed && draft.dayLimit !== null ? t("category.summary_limit", { count: draft.dayLimit }) : null,
+        draft.isPrivate ? t("category.private") : null,
+        draft.keywords?.trim() || null,
+    ].filter((detail) => detail !== null);
+
+    return (
+        <div className="rounded-xl border border-wp-border bg-wp-card">
+            <button
+                type="button"
+                onClick={onToggle}
+                aria-expanded={isExpanded}
+                className="flex w-full min-w-0 items-center gap-2.5 p-3 text-left cursor-pointer"
+            >
+                {isExpanded
+                    ? <ChevronDown size={16} className="shrink-0 text-wp-muted" aria-hidden="true" />
+                    : <ChevronRight size={16} className="shrink-0 text-wp-muted" aria-hidden="true" />}
+                <span className={clsx("size-4 shrink-0 rounded-full", COLORS[draft.color].bg)} aria-hidden="true" />
+                <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={clsx("truncate text-sm font-semibold", name === "" ? "text-wp-muted" : "text-wp-fg")}>
+                        {name === "" ? t("category.placeholder") : name}
+                    </span>
+                    {details.length > 0 && (
+                        <span className="truncate text-xs text-wp-muted">{details.join(" · ")}</span>
+                    )}
+                </span>
+            </button>
+
+            {isExpanded && (
+                <div className="flex flex-col gap-3 border-t border-wp-border p-3">
+                    <FieldCaption text={t("category.name")}>
+                        <NameField draft={draft} onEdit={onEdit} />
+                    </FieldCaption>
+
+                    <FieldCaption text={t("category.color")}>
+                        <ColorField
+                            draft={draft}
+                            onEdit={onEdit}
+                            className="grid-cols-[repeat(auto-fill,minmax(1.75rem,1fr))] justify-items-center py-1"
+                        />
+                    </FieldCaption>
+
+                    <div className="flex items-end justify-between gap-3">
+                        <FieldCaption text={t("category.day_limit")}>
+                            <DayLimitField draft={draft} onEdit={onEdit} subscribed={subscribed} />
+                        </FieldCaption>
+
+                        <label className="flex h-9 items-center gap-2 text-sm text-wp-fg" title={t("category.private_hint")}>
+                            <PrivateField draft={draft} onEdit={onEdit} />
+                            <span aria-hidden="true">{t("category.private")}</span>
+                        </label>
+                    </div>
+
+                    <KeywordsField draft={draft} onEdit={onEdit} className="gap-1" />
+
+                    <div className="flex items-center justify-end gap-1.5">
+                        <DeleteButton draft={draft} onRemove={onRemove} />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
 /**
  * Where categories are created, renamed, recoloured and deleted.
  *
@@ -63,6 +324,8 @@ const parseKeywords = (text: string | null): string[] | null =>
  * Edits are local until saved. A name is a text field being typed into, and writing every
  * keystroke through the store would queue a sync per character and repaint the board under the
  * cursor.
+ *
+ * On the vertical layout the rows are an accordion, one open at a time: see `AccordionRow`.
  */
 const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) => {
     const { t } = useTranslation();
@@ -71,6 +334,9 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
 
     const [drafts, setDrafts] = useState<Draft[]>([]);
     const [busy, setBusy] = useState(false);
+    const vertical = useVerticalLayout();
+    /** The row open on the vertical layout. The wide one shows every row's fields. */
+    const [expanded, setExpanded] = useState<string | null>(null);
 
     // Re-seeded each time it opens, so a modal closed on half-finished edits does not reopen
     // holding them — and so a category changed on another device shows up rather than being
@@ -81,6 +347,13 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
         }
     }, [isOpen, categories]);
 
+    // On opening only: a category synced in from elsewhere should not close the row in use.
+    useEffect(() => {
+        if (isOpen) {
+            setExpanded(null);
+        }
+    }, [isOpen]);
+
     const edit = (id: string, changes: Partial<Draft>) => {
         setDrafts((current) => current.map(
             (draft) => (draft.id === id ? { ...draft, ...changes } : draft),
@@ -88,10 +361,13 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
     };
 
     const add = () => {
+        const id = newId();
+
+        setExpanded(id);
         setDrafts((current) => [
             ...current,
             {
-                id: newId(),
+                id,
                 name: "",
                 color: COLOR_NAMES[current.length % COLOR_NAMES.length],
                 dayLimit: null,
@@ -173,7 +449,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
                         </Modal.Header>
 
                         <Modal.Body className="flex flex-col gap-3">
-                            {drafts.length > 0 && (
+                            {drafts.length > 0 && !vertical && (
                                 // Inset by the cards' padding and border, so each heading sits
                                 // over the column it names.
                                 <div className="flex items-center gap-3 px-[13px] text-xs uppercase tracking-wide text-wp-muted">
@@ -196,134 +472,37 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
                             {/* One card per category. The swatches stand four rows tall, so
                                 rows that were only spaced apart ran together: the keyword field
                                 at the bottom of one read as the top of the next. */}
-                            {drafts.map((draft) => (
+                            {drafts.map((draft) => (vertical ? (
+                                <AccordionRow
+                                    key={draft.id}
+                                    draft={draft}
+                                    subscribed={subscribed}
+                                    isExpanded={expanded === draft.id}
+                                    onToggle={() => setExpanded(expanded === draft.id ? null : draft.id)}
+                                    onEdit={edit}
+                                    onRemove={remove}
+                                />
+                            ) : (
                                 <div key={draft.id} className="flex items-start gap-3 rounded-xl border border-wp-border bg-wp-card p-3">
-                                    {/* The picker is the sixteen colours themselves. A dropdown
-                                        would name them, and nobody picks a category colour by
-                                        reading the word "fuchsia". Four by four, so every row is
-                                        full and each reads as a band of the wheel: warm, green,
-                                        blue, then purple to pink. */}
-                                    <div
-                                        className="grid grid-cols-4 gap-1 shrink-0"
-                                        role="radiogroup"
-                                        aria-label={t("category.color")}
-                                    >
-                                        {COLOR_NAMES.map((color) => (
-                                            <button
-                                                key={color}
-                                                type="button"
-                                                role="radio"
-                                                aria-checked={draft.color === color}
-                                                aria-label={color}
-                                                onClick={() => edit(draft.id, { color })}
-                                                className={clsx(
-                                                    "w-6 h-6 rounded-full flex items-center justify-center cursor-pointer transition",
-                                                    COLORS[color].bg,
-                                                    draft.color === color
-                                                        ? "ring-2 ring-offset-2 ring-wp-accent ring-offset-wp-card"
-                                                        // Full strength: faded, the swatches showed a
-                                                        // pastel palette that no tag is drawn in.
-                                                        : "hover:scale-110",
-                                                )}
-                                            >
-                                                {draft.color === color && (
-                                                    <Check size={14} className="text-white" aria-hidden="true" />
-                                                )}
-                                            </button>
-                                        ))}
-                                    </div>
+                                    <ColorField draft={draft} onEdit={edit} className="grid-cols-4 shrink-0" />
 
                                     <div className="flex flex-1 min-w-0 flex-col gap-3">
                                     <div className="flex items-start gap-3">
-                                    <TextField
-                                        aria-label={t("category.name")}
-                                        value={draft.name}
-                                        onChange={(name: string) => edit(draft.id, { name })}
-                                        className="flex-1 min-w-0"
-                                    >
-                                        <Input placeholder={t("category.placeholder")} />
-                                    </TextField>
+                                    <NameField draft={draft} onEdit={edit} />
 
-                                    {/* Disabled rather than hidden without a plan: a control you
-                                        can see and cannot use says the feature exists, where an
-                                        absent one says nothing at all. The server refuses a
-                                        limit from an unpaid account either way. */}
-                                    <TextField
-                                        aria-label={t("category.day_limit")}
-                                        value={draft.dayLimit === null ? "" : `${draft.dayLimit}`}
-                                        onChange={(value: string) => {
-                                            const parsed = parseInt(value, 10);
+                                    <DayLimitField draft={draft} onEdit={edit} subscribed={subscribed} />
 
-                                            edit(draft.id, {
-                                                dayLimit: Number.isInteger(parsed) && parsed > 0
-                                                    ? Math.min(parsed, 50)
-                                                    : null,
-                                            });
-                                        }}
-                                        isDisabled={!subscribed}
-                                        className="w-24 shrink-0"
-                                    >
-                                        <Input
-                                            type="number"
-                                            min={1}
-                                            max={50}
-                                            placeholder={t("category.no_limit")}
-                                            title={subscribed ? undefined : t("category.day_limit_paid")}
-                                        />
-                                    </TextField>
-
-                                    {/* Free on every plan, unlike the limit beside it. A privacy
-                                        control behind a paywall is not a privacy control — and
-                                        this one is the whole reason someone can share a week
-                                        without reading it through first. */}
                                     <div className="w-16 shrink-0 flex justify-center">
-                                        <input
-                                            type="checkbox"
-                                            checked={draft.isPrivate}
-                                            onChange={(event) => edit(draft.id, { isPrivate: event.target.checked })}
-                                            aria-label={`${t("category.private")}: ${draft.name}`}
-                                            title={t("category.private_hint")}
-                                            className="size-4 accent-wp-accent"
-                                        />
+                                        <PrivateField draft={draft} onEdit={edit} />
                                     </div>
 
-                                    <IconButton
-                                        icon="trash"
-                                        size="sm"
-                                        tooltip={t("category.delete")}
-                                        onClick={() => { void remove(draft); }}
-                                        iconClass="text-wp-danger"
-                                    />
+                                    <DeleteButton draft={draft} onRemove={remove} />
                                     </div>
 
-                                    {/* #36, under the name, inside the card: a list of words needs
-                                        the width, and it has to read as this category's. Labelled
-                                        in words, because a placeholder alone did not say what the
-                                        field was for. Hidden for an older copy that never loaded
-                                        the keywords. */}
-                                    {draft.keywords !== null && (
-                                        <TextField
-                                            value={draft.keywords}
-                                            onChange={(keywords: string) => edit(draft.id, { keywords })}
-                                            className="mr-11 gap-1"
-                                        >
-                                            <Label className="text-xs font-semibold text-wp-fg-secondary">
-                                                {t("category.event_keywords_label")}
-                                            </Label>
-                                            {/* Named after the category as well: six fields all
-                                                called the same thing are one field to a screen reader. */}
-                                            <Input
-                                                aria-label={`${t("category.event_keywords")}: ${draft.name}`}
-                                                placeholder={t("category.event_keywords_placeholder")}
-                                            />
-                                            <Description className="text-xs text-wp-muted">
-                                                {t("category.event_keywords_hint")}
-                                            </Description>
-                                        </TextField>
-                                    )}
+                                    <KeywordsField draft={draft} onEdit={edit} className="mr-11 gap-1" />
                                     </div>
                                 </div>
-                            ))}
+                            )))}
 
                             <div>
                                 <Button variant="secondary" size="sm" onPress={add}>

@@ -22,6 +22,10 @@ const account = { account: null, subscribed: true };
 
 jest.mock("../../contexts/AccountContext", () => ({ useAccount: () => account }));
 
+let vertical = false;
+
+jest.mock("../../utils/layout", () => ({ useVerticalLayout: () => vertical }));
+
 
 const category = (id: string, name: string, color = "sky", dayLimit: number | null = null) =>
     new Category({ id, name, color, dayLimit });
@@ -68,6 +72,7 @@ const nameFields = () => screen.getAllByLabelText("category.name") as HTMLInputE
 
 beforeEach(() => {
     jest.clearAllMocks();
+    vertical = false;
     account.subscribed = true;
     data.categories = [category("work", "Work"), category("hobby", "Hobby", "lime")];
 });
@@ -253,5 +258,113 @@ describe("event keywords (#36)", () => {
 
         await waitFor(() => expect(data.saveCategory).toHaveBeenCalled());
         expect(data.saveCategory.mock.calls[0][0].eventKeywords).toBeNull();
+    });
+});
+
+describe("on the vertical layout", () => {
+    beforeEach(() => {
+        vertical = true;
+    });
+
+    const row = (name: string) => screen.getByRole("button", { name: new RegExp(name) });
+
+    it("starts with every row collapsed and no column headings", () => {
+        open();
+
+        expect(row("Work").getAttribute("aria-expanded")).toBe("false");
+        expect(screen.queryByLabelText("category.name")).toBeNull();
+        expect(screen.queryByText("category.color")).toBeNull();
+    });
+
+    it("opens one row at a time", () => {
+        open();
+
+        fireEvent.click(row("Work"));
+        expect(nameFields().map((field) => field.value)).toEqual(["Work"]);
+
+        fireEvent.click(row("Hobby"));
+        expect(nameFields().map((field) => field.value)).toEqual(["Hobby"]);
+        expect(row("Work").getAttribute("aria-expanded")).toBe("false");
+
+        fireEvent.click(row("Hobby"));
+        expect(screen.queryByLabelText("category.name")).toBeNull();
+    });
+
+    it("opens a new row, and still drops it on save if it stays unnamed", async () => {
+        open();
+
+        fireEvent.click(row("Work"));
+        fireEvent.click(screen.getByText("category.add"));
+
+        expect(nameFields().map((field) => field.value)).toEqual([""]);
+        expect(row("Work").getAttribute("aria-expanded")).toBe("false");
+
+        fireEvent.click(screen.getByText("actions.save"));
+        await waitFor(() => expect(screen.queryByText("category.add")).not.toBeNull());
+        expect(data.saveCategory).not.toHaveBeenCalled();
+    });
+
+    it("keeps a collapsed row's edits, shows them in its summary, and saves them", async () => {
+        open();
+
+        fireEvent.click(row("Work"));
+        fireEvent.change(nameFields()[0], { target: { value: "Client work" } });
+        fireEvent.change(limitFields()[0], { target: { value: "6" } });
+        fireEvent.click(screen.getByLabelText("category.private: Client work"));
+        fireEvent.click(within(screen.getByRole("radiogroup")).getByLabelText("rose"));
+        fireEvent.click(row("Client work"));
+
+        expect(screen.queryByLabelText("category.name")).toBeNull();
+        expect(screen.getByText("Client work")).toBeTruthy();
+        expect(screen.getByText("category.summary_limit · category.private")).toBeTruthy();
+
+        fireEvent.click(screen.getByText("actions.save"));
+        await waitFor(() => expect(data.saveCategory).toHaveBeenCalledTimes(1));
+
+        const saved = data.saveCategory.mock.calls[0][0];
+        expect(saved.name).toBe("Client work");
+        expect(saved.dayLimit).toBe(6);
+        expect(saved.isPrivate).toBe(true);
+        expect(saved.color).toBe("rose");
+    });
+
+    it("keeps the same input while typing, rather than remounting it per keystroke", () => {
+        open();
+
+        fireEvent.click(row("Work"));
+        const field = nameFields()[0];
+        fireEvent.change(field, { target: { value: "Work!" } });
+
+        expect(nameFields()[0]).toBe(field);
+    });
+
+    it("deletes from inside the open row only", async () => {
+        open();
+
+        expect(screen.queryByLabelText("category.delete")).toBeNull();
+
+        fireEvent.click(row("Hobby"));
+        fireEvent.click(screen.getByLabelText("category.delete"));
+
+        await waitFor(() => expect(data.deleteCategory).toHaveBeenCalledTimes(1));
+        expect(data.deleteCategory.mock.calls[0][0].id).toBe("hobby");
+    });
+
+    it("leaves the limit out of the summary without a plan, since the save drops it", () => {
+        data.categories = [category("work", "Work", "sky", 6)];
+        account.subscribed = false;
+        open();
+
+        expect(screen.queryByText(/category\.summary_limit/)).toBeNull();
+    });
+});
+
+describe("on the wide layout", () => {
+    it("keeps its column headings and every row's fields open", () => {
+        open();
+
+        expect(screen.getByText("category.color")).toBeTruthy();
+        expect(nameFields()).toHaveLength(2);
+        expect(screen.queryByRole("button", { expanded: false })).toBeNull();
     });
 });

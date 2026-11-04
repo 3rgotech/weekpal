@@ -139,6 +139,7 @@
     "empty": "No categories yet. They colour your tasks and drive the filter.",
     "day_limit": "Max per day",
     "no_limit": "None",
+    "summary_limit": "Max {{count}}/day",
     "day_limit_paid": "A per-category daily limit is part of the paid plan.",
     "private": "Private",
     "private_hint": "Never included in a shared week",
