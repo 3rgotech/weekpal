@@ -9,6 +9,9 @@ import TaskMenu from "./TaskMenu";
 import { useShortcuts } from "../contexts/ShortcutsContext";
 import clsx from "clsx";
 
+/** The longest gap between the two taps of a double tap. */
+const DOUBLE_TAP_MS = 350;
+
 interface MobileTaskProps {
   task: Task;
 }
@@ -20,6 +23,10 @@ interface MobileTaskProps {
  * it. The wide board hides its tick
  * button until the pointer is over the row and leaves everything else to dragging — neither
  * hovering nor dragging exists here, so every action a task has must be a target you can hit.
+ *
+ * Double-tapping the content is a shortcut to the edit button. Timed from clicks rather than left
+ * to `dblclick`, which iOS does not reliably send; `touch-manipulation` stops the browser spending
+ * the gesture on zooming, and lets both taps through as clicks with no delay.
  */
 const MobileTask: React.FC<MobileTaskProps> = ({ task }) => {
   const { t } = useTranslation();
@@ -27,6 +34,7 @@ const MobileTask: React.FC<MobileTaskProps> = ({ task }) => {
   const { open } = useTaskModal();
   const { activeTaskId, setActiveTaskId } = useShortcuts();
   const rowRef = useRef<HTMLLIElement>(null);
+  const lastTap = useRef<number | null>(null);
 
   const isActive = activeTaskId === task.id;
 
@@ -37,16 +45,40 @@ const MobileTask: React.FC<MobileTaskProps> = ({ task }) => {
     }
   }, [isActive]);
 
+  const handleContentClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as Element;
+
+    // A control in the content keeps its own action, and a click bubbling up through React from a
+    // portal is not a tap on this row at all.
+    if (!event.currentTarget.contains(target) || target.closest("a, button, input, label")) {
+      lastTap.current = null;
+
+      return;
+    }
+
+    const now = Date.now();
+
+    if (lastTap.current !== null && now - lastTap.current <= DOUBLE_TAP_MS) {
+      // Cleared, so a third quick tap starts over rather than opening the editor again.
+      lastTap.current = null;
+      open(task);
+
+      return;
+    }
+
+    lastTap.current = now;
+  };
+
   return (
     <li
       ref={rowRef}
       className={clsx(
-        "flex items-center gap-1.5 rounded-[10px] border py-2.5 pl-3 pr-2 bg-wp-card border-wp-border",
+        "flex items-center gap-1.5 touch-manipulation rounded-[10px] border py-2.5 pl-3 pr-2 bg-wp-card border-wp-border",
         isActive && "ring-2 ring-wp-accent",
       )}
       onPointerDown={() => setActiveTaskId(task.id)}
     >
-      <div className="flex-1 flex items-center min-w-0">
+      <div className="flex-1 flex items-center min-w-0" onClick={handleContentClick}>
         <TaskContent task={task} onOpenEscape={openEscape} size="md" />
       </div>
 
