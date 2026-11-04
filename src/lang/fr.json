@@ -85,6 +85,8 @@
     "hidden_below_one": "{{count}} de plus en dessous",
     "hidden_below_other": "{{count}} de plus en dessous",
     "day_done": "{{day}} terminé",
+    "day_open_tasks_one": "{{day}}, {{count}} tâche ouverte",
+    "day_open_tasks_other": "{{day}}, {{count}} tâches ouvertes",
     "all_day": "Journée",
     "today": "Aujourd'hui",
     "this_week_hint": "Sans jour spécifique : glissez une tâche vers un jour le moment venu",

@@ -32,7 +32,7 @@ interface DayNavProps {
  * week is the rarer move, and putting it in the same row would have cost the days their width.
  */
 const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
-  const { allTasks } = useData();
+  const { allTasks, tasks } = useData();
   const { t } = useTranslation();
   const { settings } = useSettings();
   const dayjs = useDayJs(settings.language);
@@ -74,18 +74,32 @@ const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
 
   const isBucket = (day: DayOfWeek): boolean => day === "0" || day === "someday";
 
+  /*
+   * What the board would list as still to do on that day, so a category filter applies. Not
+   * `dayTasks`: a task pulled out of a backlog keeps its project, and it is on the day all the same.
+   * Only an unscheduled one is left out of the count.
+   */
+  const openCount = (day: DayOfWeek): number =>
+    tasks.filter((task) => (
+      task.dayOfWeek === day
+      && !task.completed
+      && !(task.taskType === "someday" && task.belongsToProject)
+    )).length;
+
   const pill = (day: DayOfWeek) => {
     const selected = visibleDay === day;
     const BucketIcon = day === "0" ? CalendarRange : Archive;
+    const open = openCount(day);
 
     return (
       <button
         key={day}
         type="button"
         aria-current={selected ? "true" : undefined}
+        aria-label={open > 0 ? t("main.day_open_tasks", { day: label(day), count: open }) : undefined}
         onClick={() => onSelect(day)}
         className={clsx(
-          "flex-1 min-w-0 h-[46px] flex flex-col items-center justify-center rounded-[10px] cursor-pointer transition-colors",
+          "relative flex-1 min-w-0 h-[46px] flex flex-col items-center justify-center rounded-[10px] cursor-pointer transition-colors",
           isBucket(day) ? "gap-[3px]" : "gap-px",
           selected ? "bg-wp-accent" : "hover:bg-wp-track",
         )}
@@ -118,6 +132,21 @@ const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
             )}
           >
             {dateOf(day)?.format("D")}
+          </span>
+        )}
+        {open > 0 && (
+          /* On the pill's top corner rather than inside it: a pill on the narrowest phone is
+             barely wider than its letters, and the badge covered them. Inverted on the selected
+             pill, whose accent would otherwise swallow it, with a ring because it overhangs onto
+             the bar. */
+          <span
+            aria-hidden="true"
+            className={clsx(
+              "absolute -top-1.5 right-0 min-w-3.5 h-3.5 px-[3px] rounded-full text-[9px] font-bold leading-3.5 text-center tabular-nums",
+              selected ? "bg-wp-on-accent text-wp-accent ring-1 ring-wp-accent" : "bg-wp-accent text-wp-on-accent",
+            )}
+          >
+            {open > 9 ? "9+" : open}
           </span>
         )}
       </button>

@@ -85,6 +85,8 @@
     "hidden_below_one": "{{count}} more below",
     "hidden_below_other": "{{count}} more below",
     "day_done": "{{day}} done",
+    "day_open_tasks_one": "{{day}}, {{count}} open task",
+    "day_open_tasks_other": "{{day}}, {{count}} open tasks",
     "all_day": "All day",
     "today": "Today",
     "this_week_hint": "No particular day: drag a task onto a day when the time comes",
