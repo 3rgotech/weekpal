@@ -265,6 +265,7 @@
     "show": "Afficher les projets",
     "hide": "Masquer les projets",
     "empty": "Aucun projet. Un projet est une liste dans laquelle puiser des tâches pour la semaine.",
+    "none_in_focus": "Aucun projet dans la catégorie sur laquelle vous êtes concentré.",
     "no_tasks": "Rien en attente dans ce projet.",
     "add": "Ajouter un projet",
     "placeholder": "Nouveau projet…",

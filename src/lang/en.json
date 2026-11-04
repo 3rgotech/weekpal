@@ -275,6 +275,7 @@
     "show": "Show projects",
     "hide": "Hide projects",
     "empty": "No projects yet. A project is a list you pull tasks from into your week.",
+    "none_in_focus": "No projects in the category you are focused on.",
     "no_tasks": "Nothing waiting in this project.",
     "add": "Add project",
     "placeholder": "New project…",

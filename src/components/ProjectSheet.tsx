@@ -72,7 +72,9 @@ const ProjectSheet: React.FC<ProjectSheetProps> = ({ isOpen, onOpenChange }) => 
 
                             <Modal.Body className="flex-1 min-h-0 m-0 flex flex-col gap-2 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                                 {visibleProjects.length === 0 && (
-                                    <p className="px-1 py-2 text-sm text-wp-muted">{t("projects.empty")}</p>
+                                    <p className="px-1 py-2 text-sm text-wp-muted">
+                                        {t(projects.length === 0 ? "projects.empty" : "projects.none_in_focus")}
+                                    </p>
                                 )}
 
                                 {visibleProjects.map((project) => (

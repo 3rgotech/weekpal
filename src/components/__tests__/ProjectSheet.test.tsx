@@ -106,6 +106,8 @@ describe("the projects panel", () => {
         sheet();
 
         expect(screen.queryByText("Garden")).toBeNull();
+        expect(screen.getByText("projects.none_in_focus")).toBeTruthy();
+        expect(screen.queryByText("projects.empty")).toBeNull();
     });
 
     it("loads and lists a backlog when a project is expanded, with touch rows rather than draggable ones", () => {
