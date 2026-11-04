@@ -11,7 +11,7 @@ jest.mock("react-i18next", () => ({
 const shortcuts = { setLeftoversOpen: jest.fn(), projectsOpen: true };
 
 jest.mock("../../contexts/DataContext", () => ({
-    useData: () => ({ leftovers: [], feedbackAdapter: null, reloadBoard: jest.fn(async () => undefined) }),
+    useData: () => ({ leftovers: [], feedbackAdapter: {}, reloadBoard: jest.fn(async () => undefined) }),
 }));
 jest.mock("../../contexts/SettingsContext", () => ({
     useSettings: () => ({ settings: DEFAULT_SETTINGS, updateSettings: jest.fn(), openSettingsModal: jest.fn() }),
@@ -42,6 +42,16 @@ describe("the phone menu", () => {
         fireEvent.click(screen.getByText("projects.title"));
 
         expect(screen.getByText("the panel")).toBeTruthy();
+    });
+
+    it("lists Projects after the inbox and feedback entries", () => {
+        render(<MobileTopBar />);
+
+        const order = ["leftovers.open", "feedback.open", "projects.title"]
+            .map((label) => screen.getByText(label));
+
+        expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(order[1].compareDocumentPosition(order[2]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("does not follow the wide drawer's open state, so rotating a tablet pops nothing", () => {

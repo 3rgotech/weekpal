@@ -101,16 +101,6 @@ const MobileTopBar: React.FC = () => {
                   )}
                 </Dropdown.Item>
 
-                <Dropdown.Item
-                  className={MENU_ROW_CLASS}
-                  id="projects"
-                  textValue={t("projects.title")}
-                  onAction={() => setProjectSheetOpen(true)}
-                >
-                  <Folder size={16} className={MENU_ICON_CLASS} />
-                  <Label>{t("projects.title")}</Label>
-                </Dropdown.Item>
-
                 {/* First after the inbox, and available to everybody. Most of a beta happens on
                     a phone, and a report nobody can find is a report nobody sends. */}
                 {feedbackAdapter && (
@@ -124,6 +114,16 @@ const MobileTopBar: React.FC = () => {
                     <Label>{t("feedback.open")}</Label>
                   </Dropdown.Item>
                 )}
+
+                <Dropdown.Item
+                  className={MENU_ROW_CLASS}
+                  id="projects"
+                  textValue={t("projects.title")}
+                  onAction={() => setProjectSheetOpen(true)}
+                >
+                  <Folder size={16} className={MENU_ICON_CLASS} />
+                  <Label>{t("projects.title")}</Label>
+                </Dropdown.Item>
 
                 <Dropdown.Item
                   className={MENU_ROW_CLASS}
