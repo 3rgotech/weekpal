@@ -226,3 +226,17 @@ describe("where a reorder inside one list lands", () => {
         expect(reorderedIndex(["a", "done", "c"], 0, 2, done)).toBe(1);
     });
 });
+
+describe("a task waiting in a project's backlog", () => {
+    const backlog = new SomedayTask({ title: "Tile the wall", projectId: "p1" });
+
+    it("is offered the moves into the week, and none that need a week it does not have", () => {
+        expect(availableMoves(backlog, NOW)).toEqual(["today", "nextMonday", "thisWeek"]);
+    });
+
+    it("lands in a week for each of them", () => {
+        expect(moveTarget(backlog, "today", NOW)).toEqual({ weekCode: "2026w35", dayOfWeek: "3" });
+        expect(moveTarget(backlog, "nextMonday", NOW)).toEqual({ weekCode: "2026w36", dayOfWeek: "1" });
+        expect(moveTarget(backlog, "thisWeek", NOW)).toEqual({ weekCode: "2026w35", dayOfWeek: "0" });
+    });
+});

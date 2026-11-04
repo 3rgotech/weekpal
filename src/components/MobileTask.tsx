@@ -14,6 +14,8 @@ const DOUBLE_TAP_MS = 350;
 
 interface MobileTaskProps {
   task: Task;
+  /** Off in a project's backlog, where every task listed is already under its project's name. */
+  showProject?: boolean;
 }
 
 /**
@@ -28,7 +30,7 @@ interface MobileTaskProps {
  * to `dblclick`, which iOS does not reliably send; `touch-manipulation` stops the browser spending
  * the gesture on zooming, and lets both taps through as clicks with no delay.
  */
-const MobileTask: React.FC<MobileTaskProps> = ({ task }) => {
+const MobileTask: React.FC<MobileTaskProps> = ({ task, showProject = true }) => {
   const { t } = useTranslation();
   const { completeTask, uncompleteTask, openEscape } = useData();
   const { open } = useTaskModal();
@@ -79,7 +81,7 @@ const MobileTask: React.FC<MobileTaskProps> = ({ task }) => {
       onPointerDown={() => setActiveTaskId(task.id)}
     >
       <div className="flex-1 flex items-center min-w-0" onClick={handleContentClick}>
-        <TaskContent task={task} onOpenEscape={openEscape} size="md" />
+        <TaskContent task={task} onOpenEscape={openEscape} size="md" showProject={showProject} />
       </div>
 
       <div className="flex items-center gap-1.5 shrink-0">

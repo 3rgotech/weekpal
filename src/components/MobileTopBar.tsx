@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Dropdown, Label, Separator } from "@heroui/react";
 import clsx from "clsx";
-import { Bug, CalendarDays, CalendarOff, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, Eye, EyeOff, Inbox, LogIn, Menu as MenuIcon, Printer, RotateCw, Settings, User, UserPlus } from "lucide-react";
+import { Bug, CalendarDays, CalendarOff, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, Eye, EyeOff, Folder, Inbox, LogIn, Menu as MenuIcon, Printer, RotateCw, Settings, User, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Logo from "./Logo";
 import SyncStatusIndicator from "./SyncStatusIndicator";
@@ -14,6 +14,7 @@ import { leftoverBadge } from "../utils/settings";
 import { useInstallPrompt } from "../utils/install";
 import InstallModal from "./InstallModal";
 import FeedbackModal from "./FeedbackModal";
+import ProjectSheet from "./ProjectSheet";
 import { useShortcuts } from "../contexts/ShortcutsContext";
 import { MENU_HINT_CLASS, MENU_ICON_CLASS, MENU_POPOVER_CLASS, MENU_ROW_CLASS, MENU_SEPARATOR_CLASS } from "../utils/menu";
 
@@ -33,6 +34,9 @@ const MobileTopBar: React.FC = () => {
   const { setLeftoversOpen } = useShortcuts();
   const [installSteps, setInstallSteps] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // Local rather than the shortcuts' `projectsOpen`, which is the wide drawer's: rotating a tablet
+  // with the drawer open should not pop a sheet.
+  const [projectSheetOpen, setProjectSheetOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const { accountUrl, signupUrl, loginUrl } = getEnvConfig();
 
@@ -95,6 +99,16 @@ const MobileTopBar: React.FC = () => {
                   {badge && (
                     <span className={clsx(MENU_HINT_CLASS, "font-bold text-wp-warn")}>{badge}</span>
                   )}
+                </Dropdown.Item>
+
+                <Dropdown.Item
+                  className={MENU_ROW_CLASS}
+                  id="projects"
+                  textValue={t("projects.title")}
+                  onAction={() => setProjectSheetOpen(true)}
+                >
+                  <Folder size={16} className={MENU_ICON_CLASS} />
+                  <Label>{t("projects.title")}</Label>
                 </Dropdown.Item>
 
                 {/* First after the inbox, and available to everybody. Most of a beta happens on
@@ -267,6 +281,7 @@ const MobileTopBar: React.FC = () => {
         isOpen={feedbackOpen}
         onOpenChange={setFeedbackOpen}
       />
+      <ProjectSheet isOpen={projectSheetOpen} onOpenChange={setProjectSheetOpen} />
     </div>
   );
 };

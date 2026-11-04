@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import clsx from "clsx";
 import { useData } from "../contexts/DataContext";
 import Project from "../data/project";
+import Task from "../data/task";
 import DraggableTask from "./DraggableTask";
 import IconButton from "./IconButton";
 import NewTask from "./NewTask";
@@ -19,16 +20,27 @@ interface ProjectRowProps {
     isExpanded: boolean;
     onToggle: () => void;
     onEdit: () => void;
+    /** How one backlog task is drawn. Draggable unless a layout with no dragging says otherwise. */
+    renderTask?: (task: Task, projectId: string) => React.ReactNode;
+    /** The edit button's size: small beside a pointer, bigger under a thumb. */
+    editSize?: "xs" | "md";
 }
 
+const renderDraggableTask = (task: Task, projectId: string) => (
+    <DraggableTask key={task.id} task={task} projectId={projectId} />
+);
+
 /**
- * One project in the drawer: its name, and — while it is open — its backlog.
+ * One project in a list: its name, and — while it is open — its backlog. The wide board's drawer
+ * and the phone's sheet both draw these.
  *
  * A component of its own rather than a function inside the drawer, because it holds a droppable:
  * one declared inside a parent's body is a new component on every render, and dnd-kit would
  * register and forget the drop target under the pointer mid-drag.
  */
-const ProjectRow: React.FC<ProjectRowProps> = ({ project, isExpanded, onToggle, onEdit }) => {
+export const ProjectRow: React.FC<ProjectRowProps> = ({
+    project, isExpanded, onToggle, onEdit, renderTask = renderDraggableTask, editSize = "xs",
+}) => {
     const { t } = useTranslation();
     const { categories, backlogs } = useData();
 
@@ -81,7 +93,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({ project, isExpanded, onToggle, 
 
                 <IconButton
                     icon="edit"
-                    size="xs"
+                    size={editSize}
                     tooltip={t("projects.edit")}
                     onClick={onEdit}
                 />
@@ -103,9 +115,7 @@ const ProjectRow: React.FC<ProjectRowProps> = ({ project, isExpanded, onToggle, 
 
                     <ul className="flex flex-col gap-2">
                         <SortableContext items={tasks.map((task) => `task-${task.id}`)}>
-                            {tasks.map((task) => (
-                                <DraggableTask key={task.id} task={task} projectId={project.id} />
-                            ))}
+                            {tasks.map((task) => renderTask(task, project.id))}
                         </SortableContext>
                         {/* Adding straight to the backlog: the drawer had no way to make a task
                             at all, so a project could only be filled by dragging one out of the
