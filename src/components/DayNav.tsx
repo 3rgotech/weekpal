@@ -128,7 +128,8 @@ const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
             className={clsx(
               "text-[15px] font-bold leading-tight tabular-nums",
               selected ? "text-wp-on-accent" : isToday(day) ? "text-wp-accent" : "text-wp-fg",
-              isDone(day) && "line-through decoration-2",
+              // `isDone` skips project tasks, so a day can pass it with one still open.
+              isDone(day) && open === 0 && "line-through decoration-2",
             )}
           >
             {dateOf(day)?.format("D")}

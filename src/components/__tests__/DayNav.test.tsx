@@ -46,6 +46,27 @@ beforeEach(() => {
     data.allTasks = [];
 });
 
+describe("the strike on a day's date", () => {
+    const struck = () => document.querySelectorAll(".line-through");
+
+    it("marks a day whose tasks are all done", () => {
+        data.tasks = [weekly("2", { completedAt: now })];
+        data.allTasks = data.tasks;
+        nav();
+
+        expect(struck()).toHaveLength(1);
+    });
+
+    it("waits for a scheduled project task that is still open", () => {
+        data.tasks = [weekly("2", { completedAt: now }), weekly("2", { projectId: "p1" })];
+        data.allTasks = data.tasks;
+        nav();
+
+        expect(pill(1)).toBeTruthy();
+        expect(struck()).toHaveLength(0);
+    });
+});
+
 describe("the count on a day's pill", () => {
     it("shows how many tasks are open, and says so to a screen reader", () => {
         data.tasks = many(3, "2");
