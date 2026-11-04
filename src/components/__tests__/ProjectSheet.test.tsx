@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import React from "react";
 import ProjectSheet from "../ProjectSheet";
 import Project from "../../data/project";
@@ -121,6 +121,15 @@ describe("the projects panel", () => {
         expect(screen.getByText("Tile the wall")).toBeTruthy();
         expect(screen.queryByText("draggable")).toBeNull();
         expect(screen.getByRole("button", { name: "actions.edit_task" })).toBeTruthy();
+    });
+
+    it("does not repeat the project's name on its backlog rows", () => {
+        data.backlogs = { p1: [tile] };
+        sheet();
+        expandKitchen();
+
+        const row = screen.getByText("Tile the wall").closest("li") as HTMLElement;
+        expect(within(row).queryByText("Kitchen")).toBeNull();
     });
 
     it("adds and edits projects through the project dialog", () => {
