@@ -95,7 +95,8 @@ interface DataContextProps {
   /** Pull the board again from the server, for when something changed it behind the client. */
   reloadBoard: () => Promise<void>;
   findTask: (taskId: string) => Task | null;
-  addTask: (task: WeeklyTask | SomedayTask) => void;
+  /** Returns whether the add raised the limit prompt, which then has the screen to itself. */
+  addTask: (task: WeeklyTask | SomedayTask) => boolean;
   updateTask: (task: Task) => void;
   /** Corrects a card's notes count from the notes just read. Local only: notes sync on their own. */
   setNotesCount: (task: Task, count: number) => void;
@@ -599,9 +600,9 @@ const DataProvider: React.FC<DataProviderProps> = ({
     setBacklogs((prev) => ({ ...prev, [projectId]: backlog }));
   }, [projectStore]);
 
-  const addTask = (task: WeeklyTask | SomedayTask) => {
+  const addTask = (task: WeeklyTask | SomedayTask): boolean => {
     if (!taskStore) {
-      return;
+      return false;
     }
 
     // Checked before the write, against the column as it stands, so the answer does not depend on
@@ -611,8 +612,10 @@ const DataProvider: React.FC<DataProviderProps> = ({
       `${held.dayOfWeek}` === column && !held.completed && !held.belongsToProject
     )).length;
 
-    if (settings.hardLimits && !task.belongsToProject
-      && exceedsLimit(before + 1, columnLimit(column, settings))) {
+    const overLimit = settings.hardLimits && !task.belongsToProject
+      && exceedsLimit(before + 1, columnLimit(column, settings));
+
+    if (overLimit) {
       setOverLimitColumn(column);
     }
 
@@ -636,6 +639,8 @@ const DataProvider: React.FC<DataProviderProps> = ({
     taskStore.create(task).then((t) => {
       applyTaskChanges([t]);
     });
+
+    return overLimit;
   };
 
   const setNotesCount = (task: Task, count: number) => {

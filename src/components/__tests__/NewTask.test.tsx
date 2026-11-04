@@ -108,6 +108,17 @@ describe("after adding a task", () => {
         expect(opened.projectId).toBe("p1");
     });
 
+    it("leaves the screen to the limit prompt when the add raised one", () => {
+        settings.openEditorOnCreate = true;
+        data.addTask.mockReturnValueOnce(true);
+        render(<NewTask dayOfWeek="1" />);
+
+        submit("Call the bank");
+
+        expect(data.addTask).toHaveBeenCalledTimes(1);
+        expect(modal.open).not.toHaveBeenCalled();
+    });
+
     it("does nothing for an empty title", () => {
         settings.openEditorOnCreate = true;
         render(<NewTask dayOfWeek="1" />);

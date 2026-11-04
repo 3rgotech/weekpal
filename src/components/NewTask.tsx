@@ -55,11 +55,14 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
           }
         );
       if (task) {
-        addTask(task);
+        const limitPrompted = addTask(task);
         handleCancel();
 
         if (settings.openEditorOnCreate) {
-          open(task);
+          // Two dialogs at once would leave the limit prompt fighting the editor for the screen.
+          if (!limitPrompted) {
+            open(task);
+          }
         } else {
           setTimeout(() => {
             setCreatingNewTask(true);
