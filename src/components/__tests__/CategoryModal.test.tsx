@@ -22,6 +22,10 @@ const account = { account: null, subscribed: true };
 
 jest.mock("../../contexts/AccountContext", () => ({ useAccount: () => account }));
 
+// jsdom lays nothing out, so it has no such method.
+const scrollIntoView = jest.fn();
+Element.prototype.scrollIntoView = scrollIntoView;
+
 let vertical = false;
 
 jest.mock("../../utils/layout", () => ({ useVerticalLayout: () => vertical }));
@@ -264,6 +268,7 @@ describe("event keywords (#36)", () => {
 describe("on the vertical layout", () => {
     beforeEach(() => {
         vertical = true;
+        scrollIntoView.mockClear();
     });
 
     const row = (name: string) => screen.getByRole("button", { name: new RegExp(name) });
@@ -302,6 +307,16 @@ describe("on the vertical layout", () => {
         fireEvent.click(screen.getByText("actions.save"));
         await waitFor(() => expect(screen.queryByText("category.add")).not.toBeNull());
         expect(data.saveCategory).not.toHaveBeenCalled();
+    });
+
+    it("scrolls a new row into view", () => {
+        open();
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByText("category.add"));
+
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+        expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
     });
 
     it("keeps a collapsed row's edits, shows them in its summary, and saves them", async () => {
@@ -367,6 +382,15 @@ describe("on the vertical layout", () => {
 });
 
 describe("on the wide layout", () => {
+    it("does not scroll when a row is added", () => {
+        scrollIntoView.mockClear();
+        open();
+
+        fireEvent.click(screen.getByText("category.add"));
+
+        expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
     it("keeps its column headings and every row's fields open", () => {
         open();
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button, Description, Input, Label, Modal, TextField } from "@heroui/react";
 import { Check, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -233,6 +233,8 @@ interface AccordionRowProps extends FieldProps {
     isExpanded: boolean;
     onToggle: () => void;
     onRemove: (draft: Draft) => Promise<void>;
+    /** The row just added, which can land below the fold of the dialog's scroll. */
+    reveal: boolean;
 }
 
 /**
@@ -242,9 +244,16 @@ interface AccordionRowProps extends FieldProps {
  * list too long to compare colours in. The summary is drawn from the draft, so edits to a row
  * still show once it is closed. They are saved by the dialog's Save, as on the wide layout.
  */
-const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, isExpanded, onToggle, onRemove }) => {
+const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, isExpanded, onToggle, onRemove, reveal }) => {
     const { t } = useTranslation();
     const name = draft.name.trim();
+    const rowRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (reveal) {
+            rowRef.current?.scrollIntoView({ block: "nearest" });
+        }
+    }, [reveal]);
 
     // A limit only counts with the plan: the save drops it otherwise, so the summary does too.
     const details = [
@@ -254,7 +263,7 @@ const AccordionRow: React.FC<AccordionRowProps> = ({ draft, onEdit, subscribed, 
     ].filter((detail) => detail !== null);
 
     return (
-        <div className="rounded-xl border border-wp-border bg-wp-card">
+        <div ref={rowRef} className="rounded-xl border border-wp-border bg-wp-card">
             <button
                 type="button"
                 onClick={onToggle}
@@ -337,6 +346,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
     const vertical = useVerticalLayout();
     /** The row open on the vertical layout. The wide one shows every row's fields. */
     const [expanded, setExpanded] = useState<string | null>(null);
+    const [added, setAdded] = useState<string | null>(null);
 
     // Re-seeded each time it opens, so a modal closed on half-finished edits does not reopen
     // holding them — and so a category changed on another device shows up rather than being
@@ -364,6 +374,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
         const id = newId();
 
         setExpanded(id);
+        setAdded(id);
         setDrafts((current) => [
             ...current,
             {
@@ -481,6 +492,7 @@ const CategoryModal: React.FC<CategoryModalProps> = ({ isOpen, onOpenChange }) =
                                     onToggle={() => setExpanded(expanded === draft.id ? null : draft.id)}
                                     onEdit={edit}
                                     onRemove={remove}
+                                    reveal={added === draft.id}
                                 />
                             ) : (
                                 <div key={draft.id} className="flex items-start gap-3 rounded-xl border border-wp-border bg-wp-card p-3">
