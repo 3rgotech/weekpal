@@ -66,6 +66,68 @@ describe("pressing Escape in the input", () => {
         expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
         expect(onKeyDown).not.toHaveBeenCalled();
     });
+
+    it("hands focus back to the add button without arming the input again", () => {
+        render(<NewTask dayOfWeek="1" />);
+
+        fireEvent.keyDown(open(), { key: "Escape" });
+
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "main.add_new_task" }));
+        expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
+    });
+
+    it("lets a second Escape through to the panel around it", () => {
+        const onKeyDown = jest.fn();
+        render(<div onKeyDown={onKeyDown}><NewTask dayOfWeek="1" /></div>);
+
+        fireEvent.keyDown(open(), { key: "Escape" });
+        fireEvent.keyDown(document.activeElement as Element, { key: "Escape" });
+
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+    });
+
+    it("stays cancelled when focus comes back unasked, as when a dialog closes", () => {
+        render(<NewTask dayOfWeek="1" />);
+
+        fireEvent.keyDown(open(), { key: "Escape" });
+
+        const button = screen.getByRole("button", { name: "main.add_new_task" });
+        fireEvent.blur(button);
+        fireEvent.focus(button);
+
+        expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
+    });
+
+    it("opens again when the button is pressed", () => {
+        render(<NewTask dayOfWeek="1" />);
+
+        fireEvent.keyDown(open(), { key: "Escape" });
+        fireEvent.click(screen.getByRole("button", { name: "main.add_new_task" }));
+
+        expect(screen.getByPlaceholderText("main.add_new_task")).toBeInTheDocument();
+    });
+
+    it("arms on focus again once the user has tabbed away", () => {
+        render(<NewTask dayOfWeek="1" />);
+
+        fireEvent.keyDown(open(), { key: "Escape" });
+
+        const button = screen.getByRole("button", { name: "main.add_new_task" });
+        fireEvent.keyDown(button, { key: "Tab" });
+        fireEvent.blur(button);
+        fireEvent.focus(button);
+
+        expect(screen.getByPlaceholderText("main.add_new_task")).toBeInTheDocument();
+    });
+
+    it("does not take focus when a tap elsewhere cancels the input", () => {
+        render(<><NewTask dayOfWeek="1" /><button>elsewhere</button></>);
+
+        open();
+        fireEvent.mouseDown(screen.getByText("elsewhere"));
+
+        expect(document.activeElement).not.toBe(screen.getByRole("button", { name: "main.add_new_task" }));
+    });
 });
 
 describe("after adding a task", () => {

@@ -28,6 +28,18 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
   const [inputValue, setInputValue] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+
+  // The input is gone by now, and focus would fall to the page, outside any panel the row sits in.
+  // A second Escape has to reach that panel. Focus landing here normally arms the input, but it
+  // also comes back unasked, when a dialog closes or the window regains focus, and someone who
+  // just cancelled should not find the input open again. So it stays off until they Tab or tap.
+  React.useEffect(() => {
+    if (!creatingNewTask && cancelled.current) {
+      addButtonRef.current?.focus();
+    }
+  }, [creatingNewTask]);
 
   const handleCancel = () => {
     setCreatingNewTask(false);
@@ -118,7 +130,7 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
             : "border-wp-border hover:border-wp-border-strong hover:bg-wp-card-hover",
         )}
         onFocusCapture={() => {
-          if (!creatingNewTask) setCreatingNewTask(true);
+          if (!creatingNewTask && !cancelled.current) setCreatingNewTask(true);
         }}
         onBlurCapture={handleFocusOut}
       >
@@ -135,6 +147,7 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
                 if (e.key === "Escape") {
                   // Cancels this input only, not a panel it happens to sit in.
                   e.stopPropagation();
+                  cancelled.current = true;
                   handleCancel();
                 } else if (e.key === "Enter") {
                   handleSubmit();
@@ -152,9 +165,18 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
           </>
         ) : (
           <button
+            ref={addButtonRef}
             type="button"
             className="flex w-full items-center gap-2 py-2 text-left text-[13px] font-medium text-wp-muted cursor-text"
-            onClick={() => setCreatingNewTask(true)}
+            onClick={() => {
+              cancelled.current = false;
+              setCreatingNewTask(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Tab") {
+                cancelled.current = false;
+              }
+            }}
           >
             <Plus size={14} aria-hidden="true" />
             {t("main.add_new_task")}
