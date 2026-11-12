@@ -89,6 +89,21 @@ export function moveTarget(
 }
 
 /**
+ * Where a date of the user's own choosing lands a task: that day's column, in that day's week.
+ *
+ * The one move that is not a shortcut. A task that cannot be done before the 20th goes to the
+ * 20th in one step, where "next week" pressed three times would be three postponements.
+ */
+export function dateTarget(date: Dayjs, weekStartsOn: Weekday = DEFAULT_WEEK_STARTS_ON): TaskLocation {
+    return { weekCode: weekOf(date, weekStartsOn), dayOfWeek: dayOf(date) };
+}
+
+/** Whether the task already sits on that date, so that moving it there would do nothing. */
+export function isOnDay(task: Task, date: Dayjs, weekStartsOn: Weekday = DEFAULT_WEEK_STARTS_ON): boolean {
+    return isOnDate(task, date, weekStartsOn);
+}
+
+/**
  * The date a move lands on, where it lands on one — what the menu and the drop zones print beside
  * each destination, so the choice is made against the calendar.
  *

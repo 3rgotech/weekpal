@@ -1,11 +1,12 @@
-import React from "react";
-import { Dropdown, Header, Label, Separator } from "@heroui/react";
+import React, { useState } from "react";
+import { Button, Dropdown, Header, Label, Modal, Separator } from "@heroui/react";
 import clsx from "clsx";
 import {
   ArrowRight,
   Archive,
   CalendarArrowUp,
   CalendarCheck,
+  CalendarDays,
   CalendarPlus,
   CalendarRange,
   Copy,
@@ -17,8 +18,8 @@ import Task from "../data/task";
 import { useData } from "../contexts/DataContext";
 import { useSettings } from "../contexts/SettingsContext";
 import { useCalendar } from "../contexts/CalendarContext";
-import useDayJs from "../utils/dayjs";
-import { availableMoves, moveDate, moveTarget, TaskMove } from "../utils/taskMoves";
+import useDayJs, { capitalised } from "../utils/dayjs";
+import { availableMoves, dateTarget, isOnDay, moveDate, moveTarget, TaskMove } from "../utils/taskMoves";
 import {
   MENU_HINT_CLASS,
   MENU_ICON_CLASS,
@@ -73,6 +74,9 @@ interface TaskMenuProps {
  *
  * Each destination that is a date says which one — "Tomorrow · 25 Sep" — so the choice is made
  * against the calendar rather than against a mental count of days.
+ *
+ * The last destination is any date at all, chosen in a small dialog: the shortcuts above only
+ * reach a week ahead, and a task put off to the 20th should get there in one move.
  */
 const TaskMenu: React.FC<TaskMenuProps> = ({ task, onBeforeAction, onAction, size = 16, triggerClassName, labelled = false }) => {
   const { t } = useTranslation();
@@ -83,6 +87,16 @@ const TaskMenu: React.FC<TaskMenuProps> = ({ task, onBeforeAction, onAction, siz
 
   const moves = availableMoves(task, dayjs(), weekStartsOn);
 
+  // The date dialog: null while closed, else the date in the field, as "YYYY-MM-DD" or "".
+  const [pickedDate, setPickedDate] = useState<string | null>(null);
+  const today = dayjs().format("YYYY-MM-DD");
+  const picked = pickedDate ? dayjs(pickedDate) : null;
+  // Not the past, which is where leftovers come from, and not where the task already is.
+  const canMove = picked !== null
+    && picked.isValid()
+    && pickedDate! >= today
+    && !isOnDay(task, picked, weekStartsOn);
+
   const run = async (action: () => void | Promise<void>) => {
     onBeforeAction?.();
     await action();
@@ -90,6 +104,7 @@ const TaskMenu: React.FC<TaskMenuProps> = ({ task, onBeforeAction, onAction, siz
   };
 
   return (
+    <>
     <Dropdown>
       {labelled ? (
         // As tall as the close button beside it, so the header reads as one row of controls.
@@ -132,6 +147,17 @@ const TaskMenu: React.FC<TaskMenuProps> = ({ task, onBeforeAction, onAction, siz
                 </Dropdown.Item>
               );
             })}
+            {/* Opens the dialog and nothing else: the task has not moved yet, so the editor
+                this menu may hang off stays open until a date is confirmed. */}
+            <Dropdown.Item
+              id="pickDate"
+              className={MENU_ROW_CLASS}
+              textValue={t("task.menu.pick_date")}
+              onAction={() => setPickedDate(dayjs().add(1, "day").format("YYYY-MM-DD"))}
+            >
+              <CalendarDays size={16} className={MENU_ICON_CLASS} />
+              <Label>{t("task.menu.pick_date")}</Label>
+            </Dropdown.Item>
           </Dropdown.Section>
 
           <Separator className={MENU_SEPARATOR_CLASS} />
@@ -162,6 +188,52 @@ const TaskMenu: React.FC<TaskMenuProps> = ({ task, onBeforeAction, onAction, siz
         </Dropdown.Menu>
       </Dropdown.Popover>
     </Dropdown>
+    <Modal isOpen={pickedDate !== null} onOpenChange={(open: boolean) => { if (!open) setPickedDate(null); }}>
+      <Modal.Backdrop variant="blur">
+        <Modal.Container size="sm">
+          <Modal.Dialog>
+            <Modal.Header>
+              <Modal.Heading>{t("task.menu.pick_date_title")}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="flex flex-col gap-2">
+              {/* The browser's own date field: a calendar on a desktop, the wheel or the
+                  calendar sheet on a phone, and nothing of ours to keep in step with either. */}
+              <input
+                type="date"
+                aria-label={t("task.menu.pick_date_label")}
+                value={pickedDate ?? ""}
+                min={today}
+                onChange={(event) => setPickedDate(event.target.value)}
+                className="h-[42px] w-full rounded-lg border border-wp-border-strong bg-wp-card px-3 text-[15px] font-medium text-wp-fg focus-visible:outline-2 focus-visible:outline-wp-accent"
+              />
+              {/* The weekday, which the field itself does not say. */}
+              <p className="min-h-4 text-xs font-medium text-wp-muted">
+                {picked?.isValid() ? capitalised(picked.format("dddd D MMMM YYYY")) : ""}
+              </p>
+            </Modal.Body>
+            <Modal.Footer className="gap-2.5">
+              <Button variant="secondary" className="flex-1" onPress={() => setPickedDate(null)}>
+                {t("actions.cancel")}
+              </Button>
+              <Button
+                variant="primary"
+                className="flex-1"
+                isDisabled={!canMove}
+                onPress={() => {
+                  const target = dateTarget(picked!, weekStartsOn);
+
+                  setPickedDate(null);
+                  void run(() => relocateTask(task, target));
+                }}
+              >
+                {t("task.menu.pick_date_confirm")}
+              </Button>
+            </Modal.Footer>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </Modal>
+    </>
   );
 };
 

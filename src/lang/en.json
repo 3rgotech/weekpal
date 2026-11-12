@@ -235,6 +235,10 @@
       "next_week": "Next week, same day",
       "this_week": "This week",
       "some_day": "Some day",
+      "pick_date": "Another date…",
+      "pick_date_title": "Move to a date",
+      "pick_date_label": "Date",
+      "pick_date_confirm": "Move",
       "duplicate": "Duplicate",
       "delete": "Delete"
     },
