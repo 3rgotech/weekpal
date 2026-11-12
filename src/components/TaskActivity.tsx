@@ -6,6 +6,7 @@ import Note from "../data/note";
 import HistoryEntry from "../data/history";
 import { useData } from "../contexts/DataContext";
 import useDayJs, { capitalised } from "../utils/dayjs";
+import { subtaskChanges } from "../utils/subtaskHistory";
 import IconButton from "./IconButton";
 import { Skeleton, SkeletonGroup } from "./Skeleton";
 
@@ -327,7 +328,20 @@ const TaskActivity: React.FC<{ task: Task }> = ({ task }) => {
 
                         {entry.changedFields().length > 0 && (
                             <ul className="text-xs text-wp-fg-secondary flex flex-col gap-0.5">
-                                {entry.changedFields().map((field) => (
+                                {entry.changedFields().map((field) => field === "subtasks" ? (
+                                    // A checklist is two whole arrays in the changelog. What
+                                    // reads is what happened to which subtask.
+                                    subtaskChanges(entry.changes?.[field]?.from, entry.changes?.[field]?.to).map((change, index) => (
+                                        <li key={`${field}-${index}`} className="break-words">
+                                            <span className="font-medium">
+                                                {t(`task.history.subtask.${change.kind}`)}
+                                            </span>
+                                            {": "}
+                                            {change.title}
+                                            {change.kind === "renamed" && ` → ${change.to}`}
+                                        </li>
+                                    ))
+                                ) : (
                                     <li key={field}>
                                         <span className="font-medium">
                                             {t(`task.history.field.${field}`, { defaultValue: field })}

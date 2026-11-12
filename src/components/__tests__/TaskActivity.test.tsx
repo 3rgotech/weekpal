@@ -39,6 +39,10 @@ const data = {
                     category_id: { from: "work", to: "gone" },
                     project_id: { from: null, to: "weekpal" },
                     day_of_week: { from: 0, to: 4 },
+                    subtasks: {
+                        from: [{ title: "Buy cement", completed: false }, { title: "Mix it", completed: false }],
+                        to: [{ title: "Buy cement", completed: true }, { title: "Mix it", completed: false }, { title: "Pour", completed: false }],
+                    },
                 },
             }),
         ]),
@@ -74,6 +78,16 @@ describe("a task's history", () => {
         fireEvent.click(screen.getByRole("tab", { name: /task.history/ }));
 
         expect(await screen.findByText(/main\.this_week → Thursday/)).toBeTruthy();
+    });
+
+    it("says what happened to which subtask rather than printing the stored arrays", async () => {
+        render(<TaskActivity task={new WeeklyTask({ title: "Fix it", weekCode: "2026w01", dayOfWeek: "1" })} />);
+
+        fireEvent.click(screen.getByRole("tab", { name: /task.history/ }));
+
+        expect((await screen.findByText(/Buy cement/)).textContent).toBe("task.history.subtask.ticked: Buy cement");
+        expect(screen.getByText(/Pour/).textContent).toBe("task.history.subtask.added: Pour");
+        expect(screen.queryByText(/Mix it|completed|\{/)).toBeNull();
     });
 
     it("corrects the card's notes count from the notes it reads", async () => {

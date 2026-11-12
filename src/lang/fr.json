@@ -195,6 +195,13 @@
         "day_of_week": "Jour",
         "subtasks": "Sous-tâches",
         "completed_at": "Terminée le"
+      },
+      "subtask": {
+        "added": "Sous-tâche ajoutée",
+        "removed": "Sous-tâche supprimée",
+        "ticked": "Sous-tâche cochée",
+        "unticked": "Sous-tâche décochée",
+        "renamed": "Sous-tâche renommée"
       }
     },
     "subtasks": {

@@ -205,6 +205,13 @@
         "day_of_week": "Day",
         "subtasks": "Subtasks",
         "completed_at": "Completed"
+      },
+      "subtask": {
+        "added": "Subtask added",
+        "removed": "Subtask removed",
+        "ticked": "Subtask ticked",
+        "unticked": "Subtask unticked",
+        "renamed": "Subtask renamed"
       }
     },
     "subtasks": {
