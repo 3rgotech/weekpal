@@ -56,6 +56,62 @@ describe("adding a task", () => {
     });
 });
 
+describe("a title left in the input", () => {
+    it("is still there when the input is opened again after a click elsewhere", () => {
+        render(<><NewTask dayOfWeek="1" /><button>elsewhere</button></>);
+
+        fireEvent.change(open(), { target: { value: "Call the bank" } });
+        fireEvent.mouseDown(screen.getByText("elsewhere"));
+
+        expect(screen.queryByPlaceholderText("main.add_new_task")).not.toBeInTheDocument();
+        expect(data.addTask).not.toHaveBeenCalled();
+        expect((open() as HTMLInputElement).value).toBe("Call the bank");
+    });
+
+    it("is still there after focus moved to something outside it", () => {
+        render(<><NewTask dayOfWeek="1" /><button>elsewhere</button></>);
+
+        const input = open();
+        fireEvent.change(input, { target: { value: "Call the bank" } });
+        fireEvent.blur(input, { relatedTarget: screen.getByText("elsewhere") });
+
+        expect((open() as HTMLInputElement).value).toBe("Call the bank");
+    });
+
+    it("can be added once the input is open again", () => {
+        render(<><NewTask dayOfWeek="1" /><button>elsewhere</button></>);
+
+        fireEvent.change(open(), { target: { value: "Call the bank" } });
+        fireEvent.mouseDown(screen.getByText("elsewhere"));
+        fireEvent.keyDown(open(), { key: "Enter" });
+
+        expect((data.addTask.mock.calls[0][0] as { title: string }).title).toBe("Call the bank");
+    });
+
+    it("is thrown away by Escape", () => {
+        render(<NewTask dayOfWeek="1" />);
+
+        const input = open();
+        fireEvent.change(input, { target: { value: "Call the bank" } });
+        fireEvent.keyDown(input, { key: "Escape" });
+
+        expect((open() as HTMLInputElement).value).toBe("");
+    });
+
+    it("is gone once the task is added", () => {
+        jest.useFakeTimers();
+        render(<NewTask dayOfWeek="1" />);
+
+        const input = open();
+        fireEvent.change(input, { target: { value: "Call the bank" } });
+        fireEvent.keyDown(input, { key: "Enter" });
+        act(() => { jest.runAllTimers(); });
+        jest.useRealTimers();
+
+        expect((screen.getByPlaceholderText("main.add_new_task") as HTMLInputElement).value).toBe("");
+    });
+});
+
 describe("pressing Escape in the input", () => {
     it("cancels the input and goes no further, so a panel around it stays open", () => {
         const onKeyDown = jest.fn();

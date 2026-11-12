@@ -41,7 +41,17 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
     }
   }, [creatingNewTask]);
 
+  /**
+   * Closes the input and keeps what was typed in it.
+   *
+   * A click elsewhere is rarely a decision to throw a title away, so it is still there when the
+   * input is opened again. It goes when the task is added, or on Escape.
+   */
   const handleCancel = () => {
+    setCreatingNewTask(false);
+  };
+
+  const discard = () => {
     setCreatingNewTask(false);
     setInputValue("");
   };
@@ -68,7 +78,7 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
         );
       if (task) {
         const limitPrompted = addTask(task);
-        handleCancel();
+        discard();
 
         if (settings.openEditorOnCreate) {
           // Two dialogs at once would leave the limit prompt fighting the editor for the screen.
@@ -88,8 +98,8 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
     /*
      * Focus going nowhere is not focus going elsewhere. iOS never focuses a tapped button, so
      * tapping "+" blurs the input with no `relatedTarget` — and cancelling here unmounted the
-     * button before its click arrived, throwing the typed title away. A tap that really is
-     * outside still cancels, through the mousedown listener below.
+     * button before its click arrived, so the task was never added. A tap that really is
+     * outside still closes the input, through the mousedown listener below.
      */
     if (e.relatedTarget === null && inputValue.trim()) {
       return;
@@ -142,13 +152,18 @@ const NewTask = ({ dayOfWeek, projectId }: NewTaskProps) => {
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               autoFocus
+              // A draft coming back is carried on from its end, not from its first letter.
+              onFocus={(e) => {
+                const end = e.currentTarget.value.length;
+                e.currentTarget.setSelectionRange(end, end);
+              }}
               placeholder={t("main.add_new_task")}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
                   // Cancels this input only, not a panel it happens to sit in.
                   e.stopPropagation();
                   cancelled.current = true;
-                  handleCancel();
+                  discard();
                 } else if (e.key === "Enter") {
                   handleSubmit();
                 }
