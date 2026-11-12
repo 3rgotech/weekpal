@@ -491,7 +491,7 @@
     "position": "{{current}} of {{total}}"
   },
   "avoidance": {
-    "title": "What you've been carrying",
+    "title": "Avoidance report",
     "headline": "You moved work {{moves}} times. {{open}} things are still open, {{chronic}} of them carried four times or more.",
     "most_deferred": "Moved most often",
     "by_category": "Done, or carried",
@@ -505,7 +505,7 @@
     "too_early": "There isn't enough history yet for this to say anything useful. Come back in a few weeks.",
     "pro_only": "This report is part of Pro.",
     "error": "That didn't load. Try again in a moment.",
-    "open": "What you've been carrying"
+    "open": "Avoidance report"
   },
   "feedback": {
     "title": "Tell us what happened",
