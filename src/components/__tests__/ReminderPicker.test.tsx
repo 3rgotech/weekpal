@@ -3,11 +3,27 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import ReminderPicker from "../ReminderPicker";
 import { DEFAULT_SETTINGS } from "../../utils/settings";
+import { subscribeThisDevice } from "../../utils/push";
 import type { PushSupport } from "../../utils/push";
 
 jest.mock("react-i18next", () => ({
     useTranslation: () => ({ t: (key: string) => key }),
 }));
+
+// The shared stand-in's Select chooses nothing. Here a choice is the point, so it gets a button.
+jest.mock("@heroui/react", () => {
+    const actual = jest.requireActual<Record<string, any>>("@heroui/react");
+    const { createElement } = jest.requireActual<typeof import("react")>("react");
+
+    const Select = ({ children, onChange, isDisabled }: Record<string, any>) => createElement(
+        "div",
+        null,
+        createElement("button", { disabled: isDisabled, onClick: () => onChange("09:00") }, "pick 09:00"),
+        children,
+    );
+
+    return { ...actual, Select: Object.assign(Select, { ...actual.Select }) };
+});
 
 const settings = { ...DEFAULT_SETTINGS };
 const updateSettings = jest.fn();
@@ -88,6 +104,48 @@ describe("the reminder picker", () => {
         await renderPicker("14:30");
 
         expect(screen.getByText("settings.briefing.denied")).toBeTruthy();
+    });
+
+    it("asks this browser for notifications when a time is chosen where none are received", async () => {
+        push.subscribed = false;
+        await renderPicker(null);
+
+        await act(async () => { fireEvent.click(screen.getByText("pick 09:00")); });
+
+        expect(onChange).toHaveBeenCalledWith("09:00");
+        expect(subscribeThisDevice).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the time and says so when the browser refuses", async () => {
+        push.subscribed = false;
+        (subscribeThisDevice as jest.Mock).mockImplementationOnce(async () => "denied");
+        const view = render(<ReminderPicker value={null} onChange={onChange} hasDay />);
+        await act(async () => undefined);
+
+        await act(async () => { fireEvent.click(screen.getByText("pick 09:00")); });
+        view.rerender(<ReminderPicker value="09:00" onChange={onChange} hasDay />);
+
+        expect(onChange).toHaveBeenCalledWith("09:00");
+        expect(screen.getByText("settings.briefing.denied")).toBeTruthy();
+    });
+
+    it("does not ask a browser that already receives them", async () => {
+        await renderPicker(null);
+
+        await act(async () => { fireEvent.click(screen.getByText("pick 09:00")); });
+
+        expect(subscribeThisDevice).not.toHaveBeenCalled();
+    });
+
+    it("does not ask where notifications are blocked, since asking does nothing", async () => {
+        push.support = "denied";
+        push.subscribed = false;
+        await renderPicker(null);
+
+        await act(async () => { fireEvent.click(screen.getByText("pick 09:00")); });
+
+        expect(onChange).toHaveBeenCalledWith("09:00");
+        expect(subscribeThisDevice).not.toHaveBeenCalled();
     });
 
     it("shows the time the way the board's language writes it", async () => {

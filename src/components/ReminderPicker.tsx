@@ -24,8 +24,9 @@ interface ReminderPickerProps {
  * Quarter hours, the briefing's steps, because the server looks every fifteen minutes.
  *
  * Pro, and disabled rather than hidden without it, like the briefing. Receiving is each browser's
- * own, as for the briefing: a reminder set here may well be received on a phone, so a browser
- * that does not receive it yet is told so and offered to, without stopping the choice.
+ * own, as for the briefing, and a reminder nobody receives is worth nothing: choosing a time on a
+ * browser that does not receive yet asks for its permission there and then. The time is kept
+ * whatever the answer — it may well be received on a phone — and a refusal is said under it.
  */
 const ReminderPicker: React.FC<ReminderPickerProps> = ({ value, onChange, hasDay }) => {
     const { t } = useTranslation();
@@ -42,6 +43,13 @@ const ReminderPicker: React.FC<ReminderPickerProps> = ({ value, onChange, hasDay
         }
 
         onChange(time);
+
+        // In the same click as the choice: browsers refuse a permission prompt nobody asked for.
+        // Not while the first check is out (`deviceOn` null), and not where asking cannot work —
+        // the hint below says why instead.
+        if (time !== null && deviceOn === false && available && support === "ready" && !busy) {
+            void receiveHere();
+        }
     };
 
     /** The one line under the picker: why it cannot be used, or that this browser will not ring. */
