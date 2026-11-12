@@ -64,9 +64,15 @@ const SubtaskEditor: React.FC<SubtaskEditorProps> = ({ subtasks, onChange }) => 
                         onChange={(completed) => replace(index, { ...subtask, completed })}
                         aria-label={subtask.title}
                     >
-                        <Checkbox.Control>
-                            <Checkbox.Indicator />
-                        </Checkbox.Control>
+                        {/* `Checkbox.Content` is the part that can be ticked: it renders the label and
+                            the input. Without it the box is a picture of a checkbox. The padding
+                            and its negative margin widen the 16px box to a finger-sized target
+                            without moving anything. */}
+                        <Checkbox.Content className="-m-2 p-2">
+                            <Checkbox.Control>
+                                <Checkbox.Indicator />
+                            </Checkbox.Control>
+                        </Checkbox.Content>
                     </Checkbox>
                     {/* The strike-through used to be a `classNames={{ input: … }}` slot override.
                         v3 has no slots — the input is a component, so the class goes on it. */}
