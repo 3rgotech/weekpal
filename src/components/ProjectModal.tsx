@@ -4,6 +4,7 @@ import type { Key } from "react-aria-components";
 import { useTranslation } from "react-i18next";
 import { useData } from "../contexts/DataContext";
 import Project from "../data/project";
+import { NO_CATEGORY_KEY } from "../utils/categories";
 
 interface ProjectModalProps {
     /** The project being edited, or null to create one. */
@@ -94,8 +95,8 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, isOpen, onOpenChan
                             <Select
                                 aria-label={t("projects.category")}
                                 placeholder={t("projects.no_category")}
-                                value={categoryId}
-                                onChange={(key: Key | null) => setCategoryId(key === null ? null : String(key))}
+                                value={categoryId ?? NO_CATEGORY_KEY}
+                                onChange={(key: Key | null) => setCategoryId(key === null || String(key) === NO_CATEGORY_KEY ? null : String(key))}
                             >
                                 <Label>{t("projects.category")}</Label>
                                 <Select.Trigger>
@@ -104,6 +105,9 @@ const ProjectModal: React.FC<ProjectModalProps> = ({ project, isOpen, onOpenChan
                                 </Select.Trigger>
                                 <Select.Popover>
                                     <ListBox>
+                                        <ListBox.Item id={NO_CATEGORY_KEY} textValue={t("projects.no_category")}>
+                                            <Label>{t("projects.no_category")}</Label>
+                                        </ListBox.Item>
                                         {categories.map((category) => (
                                             <ListBox.Item
                                                 key={category.id}
