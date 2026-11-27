@@ -48,6 +48,12 @@ describe("what a run is about", () => {
         expect(unestimatedIn([backlog as any], "someday")).toEqual([]);
     });
 
+    it("asks about a project task scheduled on the day", () => {
+        const scheduled = task(1, { projectId: "01930000-0000-7000-8000-0000000000aa" });
+
+        expect(unestimatedIn([scheduled], "2")).toEqual([scheduled]);
+    });
+
     it("has nothing to ask on a fully estimated day", () => {
         expect(unestimatedIn([task(1, { estimatedMinutes: 60 })], "2")).toEqual([]);
     });

@@ -12,6 +12,7 @@ import useDayJs, { capitalised } from "../utils/dayjs";
 import { weekHeaderLabel } from "../utils/settings";
 import { Weekday, columnTemplate, dateOfDay } from "../utils/week";
 import iconDark from "../assets/icon_dark.svg";
+import { isBacklogTask } from "../utils/backlog";
 
 /**
  * How many tasks one column puts on the paper.
@@ -93,11 +94,11 @@ const PrintSheet: React.FC = () => {
     const categoryName = (id: string): string =>
         categories.find((category) => category.id === id)?.name ?? "";
 
-    // `belongsToProject` is checked here as well as upstream: the board's someday list already
+    // `isBacklogTask` is checked here as well as upstream: the board's someday list already
     // excludes backlogs, but "no projects on the sheet" is a property of the sheet, and it should
     // not quietly become false if that list ever widens.
     const tasksOf = (day: DayOfWeek) => tasks.filter(
-        (task) => task.dayOfWeek === day && visible(task) && !task.belongsToProject,
+        (task) => task.dayOfWeek === day && visible(task) && !isBacklogTask(task),
     );
     const eventsOf = (day: DayOfWeek) => events.filter((event) => event.dayOfWeek === day);
 

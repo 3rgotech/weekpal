@@ -1,6 +1,7 @@
 import { Dayjs } from "dayjs";
 import { DayOfWeek } from "../types";
 import Task from "../data/task";
+import { isBacklogTask } from "./backlog";
 
 /**
  * What a past day is still holding.
@@ -36,13 +37,13 @@ export function isPastDay(date: Dayjs | null, today: Dayjs): boolean {
  * The tasks a past day would hand to today.
  *
  * Completed ones are left where they are — they are a record of a day that went well, and
- * dragging them forward would erase that. Project backlog items too: they were never promised
+ * dragging them forward would erase that. Project backlog items too (a project task scheduled on the day is not one of them): they were never promised
  * this day, so nothing about them has slipped.
  */
 export function recoverableTasks(tasks: Task[], dayOfWeek: DayOfWeek): Task[] {
     return tasks.filter((task) => (
         task.dayOfWeek === dayOfWeek
         && !task.completed
-        && !task.belongsToProject
+        && !isBacklogTask(task)
     ));
 }

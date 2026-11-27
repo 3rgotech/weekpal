@@ -31,6 +31,7 @@ import {
 import { newId } from "../utils/id";
 import { columnLimit, exceedsLimit } from "../utils/capacity";
 import { useSettings } from "./SettingsContext";
+import { isBacklogTask } from "../utils/backlog";
 
 /** Whether two keyword lists say the same thing, ignoring order and case. */
 const sameKeywords = (a: string[] | null, b: string[] | null): boolean => {
@@ -777,10 +778,10 @@ const DataProvider: React.FC<DataProviderProps> = ({
     // the store having caught up. One more than the limit is over; being level with it is full.
     const column: DayOfWeek = task instanceof WeeklyTask ? (task.dayOfWeek ?? "0") : "someday";
     const before = tasks.filter((held) => (
-      `${held.dayOfWeek}` === column && !held.completed && !held.belongsToProject
+      `${held.dayOfWeek}` === column && !held.completed && !isBacklogTask(held)
     )).length;
 
-    const overLimit = settings.hardLimits && !task.belongsToProject
+    const overLimit = settings.hardLimits && !isBacklogTask(task)
       && exceedsLimit(before + 1, columnLimit(column, settings));
 
     if (overLimit) {

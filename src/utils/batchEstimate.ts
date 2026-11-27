@@ -1,6 +1,7 @@
 import Task from "../data/task";
 import { DayOfWeek } from "../types";
 import { ESTIMATE_CHIPS } from "./estimate";
+import { isBacklogTask } from "./backlog";
 
 /**
  * Estimating a column, one task at a time.
@@ -26,7 +27,7 @@ export function unestimatedIn(tasks: Task[], dayOfWeek: DayOfWeek): Task[] {
     return tasks.filter((task) => (
         task.dayOfWeek === dayOfWeek
         && !task.completed
-        && !task.belongsToProject
+        && !isBacklogTask(task)
         // The point of the mode. A task that already carries a guess is not asked about again —
         // it is dimmed in place rather than removed, so the column keeps its shape.
         && (task.estimatedMinutes === null || task.estimatedMinutes === undefined)

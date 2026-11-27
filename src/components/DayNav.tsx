@@ -13,6 +13,7 @@ import { useData } from "../contexts/DataContext";
 import { isDayDone } from "../utils/dayDone";
 import WeekMark from "./WeekMark";
 import { isWeekDone } from "../utils/weekDone";
+import { isBacklogTask } from "../utils/backlog";
 
 interface DayNavProps {
   visibleDay: DayOfWeek;
@@ -83,7 +84,7 @@ const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
     tasks.filter((task) => (
       task.dayOfWeek === day
       && !task.completed
-      && !(task.taskType === "someday" && task.belongsToProject)
+      && !isBacklogTask(task)
     )).length;
 
   const pill = (day: DayOfWeek) => {

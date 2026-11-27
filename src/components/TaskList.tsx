@@ -30,6 +30,7 @@ import { isDayDone } from "../utils/dayDone";
 import { useContentHeight } from "../utils/useContentHeight";
 import DayStrike from "./DayStrike";
 import useDayJs from "../utils/dayjs";
+import { isBacklogTask } from "../utils/backlog";
 
 interface TaskProps {
   title: string;
@@ -110,7 +111,7 @@ const TaskList: React.FC<TaskProps> = ({
   // A day you have finished should stop warning; a day you have narrowed should not look emptier
   // than it is.
   //
-  // Some day is counted too, against its own number. `belongsToProject` is excluded because a
+  // Some day is counted too, against its own number. A project backlog task is excluded because a
   // project's backlog is not the shortlist the limit is about — those tasks live in the drawer
   // and have somewhere to be. The "this week" bucket is deliberately uncounted: it is the
   // overflow the other columns drain into, and a limit there would have nowhere to point.
@@ -146,7 +147,7 @@ const TaskList: React.FC<TaskProps> = ({
    */
   const columns = useGridColumns(scrollRef, multiColumn);
   const counted = allTasks.filter((task) => (
-    task.dayOfWeek === dayOfWeek && !task.completed && !task.belongsToProject
+    task.dayOfWeek === dayOfWeek && !task.completed && !isBacklogTask(task)
   ));
 
   /*

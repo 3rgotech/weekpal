@@ -1,5 +1,6 @@
 import Task from "../data/task";
 import { DayOfWeek } from "../types";
+import { isBacklogTask } from "./backlog";
 
 /** How far through its own tasks a day is. */
 export interface DayProgress {
@@ -17,7 +18,7 @@ export interface DayProgress {
  *
  * Off the unfiltered list, like the day's other numbers: narrowing the board to one category does
  * not change what the day is carrying. Project backlogs are left out, as everywhere: they were
- * never promised this day. Null for the undated buckets, which have no "through the day" to show,
+ * never promised this day. A project task scheduled on the day counts. Null for the undated buckets, which have no "through the day" to show,
  * and for a day with nothing on it, which draws no empty rail.
  */
 export function dayProgress(tasks: Task[], dayOfWeek: DayOfWeek): DayProgress | null {
@@ -25,7 +26,7 @@ export function dayProgress(tasks: Task[], dayOfWeek: DayOfWeek): DayProgress | 
         return null;
     }
 
-    const day = tasks.filter((task) => task.dayOfWeek === dayOfWeek && !task.belongsToProject);
+    const day = tasks.filter((task) => task.dayOfWeek === dayOfWeek && !isBacklogTask(task));
 
     if (day.length === 0) {
         return null;

@@ -79,6 +79,12 @@ describe("what a past day would hand over", () => {
         expect(recoverableTasks([backlog as any], "someday")).toHaveLength(0);
     });
 
+    it("hands forward a project task scheduled on the day", () => {
+        const scheduled = task({ n: 3, projectId: "01930000-0000-7000-8000-0000000000aa" });
+
+        expect(recoverableTasks([scheduled], "2")).toEqual([scheduled]);
+    });
+
     it("says nothing about a day that finished everything", () => {
         const done = task({ n: 1, completedAt: dayjs() });
 

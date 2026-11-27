@@ -71,6 +71,22 @@ describe("a finished day", () => {
         expect(isDayDone([backlog as any], "someday")).toBe(false);
     });
 
+    it("is not one with a scheduled project task still pending", () => {
+        // A task pulled out of a backlog keeps its project but is on the day all the same.
+        const projectId = "01930000-0000-7000-8000-0000000000cc";
+        const today = dayjs("2026-11-27");
+        const day = [
+            task(1, { projectId }),
+            task(2, { projectId }),
+            done(3),
+            done(4),
+            done(5),
+        ];
+
+        expect(isDayDone(day, "2", today.subtract(1, "day"), today)).toBe(false);
+        expect(isDayDone([done(1, { projectId }), ...day.slice(2)], "2")).toBe(true);
+    });
+
     it("stops being finished when something is added", () => {
         // The mark clears until the new task is done or moved out — it is a statement about the
         // day as it stands, not a trophy that has been awarded.

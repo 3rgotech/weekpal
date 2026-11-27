@@ -17,6 +17,7 @@ import LeftoverActions from "./LeftoverActions";
 import LeftoverStack, { WeekShapeEntry } from "./LeftoverStack";
 import LeftoverSummary from "./LeftoverSummary";
 import { useProTeaser } from "../contexts/proTeaser";
+import { isBacklogTask } from "../utils/backlog";
 
 /** The week whose review has already been seen. Per browser: nagging is a per-device concern. */
 const REVIEWED_KEY = "leftover-review-week";
@@ -220,7 +221,7 @@ const LeftoverReview: React.FC<LeftoverReviewProps> = ({ isOpen, onOpenChange })
     return boardDayOrder(layout).map((day) => ({
       day,
       label: label(day),
-      count: allTasks.filter((task) => task.dayOfWeek === day && !task.completed && !task.belongsToProject).length,
+      count: allTasks.filter((task) => task.dayOfWeek === day && !task.completed && !isBacklogTask(task)).length,
     }));
   }, [allTasks, currentWeek, thisWeek, layout, dateOf, t]);
 

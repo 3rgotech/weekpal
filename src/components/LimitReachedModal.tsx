@@ -9,6 +9,7 @@ import { useSettings } from "../contexts/SettingsContext";
 import { columnLimit } from "../utils/capacity";
 import { relieveTarget } from "../utils/taskMoves";
 import Task from "../data/task";
+import { isBacklogTask } from "../utils/backlog";
 
 /**
  * What a hard limit does when a column goes over it.
@@ -44,7 +45,7 @@ const LimitReachedModal: React.FC = () => {
     const inColumn = column === null
         ? []
         : allTasks.filter((task) => (
-            `${task.dayOfWeek}` === column && !task.completed && !task.belongsToProject
+            `${task.dayOfWeek}` === column && !task.completed && !isBacklogTask(task)
         ));
 
     const limit = column === null ? 0 : columnLimit(column, settings);

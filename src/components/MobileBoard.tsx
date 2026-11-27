@@ -23,6 +23,7 @@ import { dayProgress } from "../utils/dayProgress";
 import { unestimatedIn } from "../utils/batchEstimate";
 import { boardDayOrder } from "../utils/week";
 import { TaskRowSkeletons } from "./Skeleton";
+import { isBacklogTask } from "../utils/backlog";
 
 /**
  * The board on a phone or an upright tablet: one bucket at a time.
@@ -95,7 +96,7 @@ const MobileBoard: React.FC = () => {
   // The same rule the wide board follows: each kind of column against its own number, and a paid
   // account measured per category on the weekdays too.
   const counted = allTasks.filter((task) => (
-    task.dayOfWeek === visibleDay && !task.completed && !task.belongsToProject
+    task.dayOfWeek === visibleDay && !task.completed && !isBacklogTask(task)
   ));
 
   const gauges: Gauge[] = [{
