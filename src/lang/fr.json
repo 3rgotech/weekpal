@@ -340,6 +340,7 @@
     "shape": "Cette semaine, jour par jour",
     "rail": "Déplacer dans cette semaine",
     "move_to": "Reporter à",
+    "move_to_day_hint": "Ou la déplacer vers un autre jour de la semaine en cours",
     "planned_on": "Prévue le {{date}}",
     "planned_that_week": "Prévue cette semaine-là, sans jour précis"
   },

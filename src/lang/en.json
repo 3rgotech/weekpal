@@ -340,6 +340,7 @@
     "shape": "This week, bucket by bucket",
     "rail": "Move into this week",
     "move_to": "Move to",
+    "move_to_day_hint": "Or move it to another day of the current week",
     "planned_on": "Planned for {{date}}",
     "planned_that_week": "Planned for that week, no set day"
   },

@@ -66,7 +66,7 @@ const LeftoverActions: React.FC<LeftoverActionsProps> = ({
             <span className="w-px self-stretch my-1 bg-wp-border-strong" aria-hidden="true" />
 
             {/* The rail is the same verb seven times, so it is named once. */}
-            <span className="text-xs text-wp-muted" aria-hidden="true">{t("leftovers.move_to")}</span>
+            <span className="text-xs text-wp-muted" aria-hidden="true">{t("leftovers.move_to_day_hint")}</span>
 
             <LeftoverRail task={task} busy={busy} onMoveToDay={onMoveToDay} onMoveToWeek={onMoveToWeek} />
 

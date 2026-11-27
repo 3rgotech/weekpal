@@ -331,6 +331,24 @@ const LeftoverStack: React.FC<LeftoverStackProps> = ({
                                         {t("leftovers.delete")}
                                     </button>
                                 </div>
+
+                                {/* Under the buttons it is an alternative to, so it reads as part
+                                    of the same decision. Named, or seven numbers read as a footer
+                                    rather than as the places the card can go. */}
+                                <div className="flex flex-col gap-2" role="group" aria-label={t("leftovers.rail")}>
+                                    <span className="text-[11px] font-bold uppercase tracking-[0.8px] text-wp-muted" aria-hidden="true">
+                                        {t("leftovers.move_to_day_hint")}
+                                    </span>
+                                    <LeftoverRail
+                                        task={task}
+                                        busy={busy === task.id}
+                                        variant="bar"
+                                        onMoveToDay={(day) => onMoveToDay(task, day)}
+                                        onMoveToWeek={() => onMoveToWeek(task)}
+                                        // *(rt §6)* Only once the task has earned it.
+                                        onSomeday={hasEscapeHatch(task.deferralCount) ? () => onSomeday(task) : undefined}
+                                    />
+                                </div>
                             </article>
                         </div>
 
@@ -341,8 +359,7 @@ const LeftoverStack: React.FC<LeftoverStackProps> = ({
                         )}
                     </div>
 
-                    {/* Above the rail, not over it: the rail is the thing most likely to be tapped
-                        next, and a toast that covered it would eat the tap. */}
+                    {/* Under the card, clear of the rail inside it. */}
                     {undoable && (
                         <div className="flex-none px-4 pb-2">
                             <button
@@ -354,28 +371,6 @@ const LeftoverStack: React.FC<LeftoverStackProps> = ({
                             </button>
                         </div>
                     )}
-
-                    {/* Pinned at the bottom, where a thumb is, and padded past the home indicator
-                        the same way `DayNav` is. */}
-                    <nav
-                        className="flex-none flex flex-col gap-2 border-t border-wp-border bg-wp-chrome px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-                        aria-label={t("leftovers.rail")}
-                    >
-                        {/* Named, or seven numbers at the bottom of the screen read as a footer
-                            rather than as the places the card can go. */}
-                        <span className="text-[11px] font-bold uppercase tracking-[0.8px] text-wp-muted" aria-hidden="true">
-                            {t("leftovers.rail")}
-                        </span>
-                        <LeftoverRail
-                            task={task}
-                            busy={busy === task.id}
-                            variant="bar"
-                            onMoveToDay={(day) => onMoveToDay(task, day)}
-                            onMoveToWeek={() => onMoveToWeek(task)}
-                            // *(rt §6)* Only once the task has earned it.
-                            onSomeday={hasEscapeHatch(task.deferralCount) ? () => onSomeday(task) : undefined}
-                        />
-                    </nav>
                 </>
             )}
 
