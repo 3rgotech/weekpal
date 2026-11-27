@@ -569,6 +569,14 @@
       "title": "No day in mind yet?",
       "body": "“This week” holds what needs doing by Sunday, on no particular day. “Some day” keeps what you'll get to later, in no particular week."
     },
+    "magic": {
+      "title": "Add a task in one line",
+      "body": "Type what you need to do, then a day and a category: “call dentist friday #work”. Press {{shortcut}} to open this from anywhere."
+    },
+    "magic_phone": {
+      "title": "Add a task in one line",
+      "body": "Type what you need to do, then a day and a category: “call dentist friday #work”."
+    },
     "leftovers": {
       "title": "Tasks left behind",
       "body": "An unfinished task never just disappears. Each week, WeekPal shows you the ones still waiting, and you choose what to do with them."

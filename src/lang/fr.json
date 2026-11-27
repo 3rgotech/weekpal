@@ -569,6 +569,14 @@
       "title": "Pas encore de jour précis ?",
       "body": "« Cette semaine » accueille ce qui doit être fait d'ici dimanche, sans jour spécifique. « Un jour » garde de côté ce que vous ferez plus tard, sans semaine particulière."
     },
+    "magic": {
+      "title": "Ajoutez une tâche en une ligne",
+      "body": "Écrivez ce que vous avez à faire, puis un jour et une catégorie : « appeler le dentiste vendredi #travail ». Appuyez sur {{shortcut}} pour l'ouvrir de n'importe où."
+    },
+    "magic_phone": {
+      "title": "Ajoutez une tâche en une ligne",
+      "body": "Écrivez ce que vous avez à faire, puis un jour et une catégorie : « appeler le dentiste vendredi #travail »."
+    },
     "leftovers": {
       "title": "Les tâches inachevées",
       "body": "Une tâche non terminée ne disparaît pas. Chaque semaine, WeekPal vous présente celles qui restent, et vous choisissez quoi en faire."

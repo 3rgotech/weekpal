@@ -54,7 +54,7 @@ jest.mock("driver.js", () => ({
 
 /** The board's own markup, as far as the tour is concerned. */
 const drawBoard = () => {
-    document.body.innerHTML = ["week", "days", "buckets", "leftovers", "settings", "day", "menu"]
+    document.body.innerHTML = ["week", "days", "buckets", "magic", "leftovers", "settings", "day", "menu"]
         .map((name) => `<div data-tour="${name}"></div>`)
         .join("");
 };
@@ -148,7 +148,7 @@ describe("who gets it", () => {
 });
 
 describe("which tour", () => {
-    it("gives the wide board its five steps", async () => {
+    it("gives the wide board its six steps", async () => {
         mount();
 
         await waitFor(() => expect(drive).toHaveBeenCalled());
@@ -156,6 +156,7 @@ describe("which tour", () => {
             '[data-tour="week"]',
             '[data-tour="days"]',
             '[data-tour="buckets"]',
+            '[data-tour="magic"]',
             '[data-tour="leftovers"]',
             '[data-tour="settings"]',
         ]);
@@ -170,6 +171,7 @@ describe("which tour", () => {
         expect(lastConfig.steps.map((s: any) => s.element)).toEqual([
             '[data-tour="day"]',
             '[data-tour="days"]',
+            '[data-tour="magic"]',
             '[data-tour="menu"]',
         ]);
     });
@@ -203,6 +205,64 @@ describe("which tour", () => {
         await waitFor(() => expect(screen.getByText("clear")).toBeTruthy());
         expect(drive).not.toHaveBeenCalled();
         expect(updateSettings).not.toHaveBeenCalled();
+    });
+});
+
+describe("somebody who finished an earlier tour", () => {
+    const elements = () => lastConfig.steps.map((s: any) => s.element);
+
+    it("is shown only the quick add step on the wide board, with no progress counter", async () => {
+        settings = { onboardingVersion: 1 };
+
+        mount();
+
+        await waitFor(() => expect(drive).toHaveBeenCalled());
+        expect(elements()).toEqual(['[data-tour="magic"]']);
+        expect(lastConfig.showProgress).toBe(false);
+        expect(lastConfig.steps[0].popover.title).toBe("tour.magic.title");
+    });
+
+    it("is shown only the quick add step on the phone", async () => {
+        settings = { onboardingVersion: 1 };
+        vertical = true;
+
+        mount();
+
+        await waitFor(() => expect(drive).toHaveBeenCalled());
+        expect(elements()).toEqual(['[data-tour="magic"]']);
+        expect(lastConfig.steps[0].popover.title).toBe("tour.magic_phone.title");
+    });
+
+    it("records the current version afterwards, so it is not shown again", async () => {
+        settings = { onboardingVersion: 1 };
+
+        mount();
+        await waitFor(() => expect(drive).toHaveBeenCalled());
+        await close();
+
+        expect(updateSettings).toHaveBeenCalledWith({ onboardingVersion: TOUR_VERSION });
+        expect(screen.getByText("clear")).toBeTruthy();
+    });
+
+    it("gets the whole tour when they ask for it again", async () => {
+        settings = { onboardingVersion: TOUR_VERSION };
+
+        mount();
+        await waitFor(() => expect(screen.getByText("clear")).toBeTruthy());
+        await act(async () => {
+            screen.getByText("clear").click();
+        });
+
+        await waitFor(() => expect(drive).toHaveBeenCalled());
+        expect(elements()).toHaveLength(6);
+    });
+
+    it("a new account still gets every step", async () => {
+        mount();
+
+        await waitFor(() => expect(drive).toHaveBeenCalled());
+        expect(elements()).toHaveLength(6);
+        expect(lastConfig.showProgress).toBe(true);
     });
 });
 

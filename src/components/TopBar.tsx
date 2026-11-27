@@ -68,6 +68,7 @@ const TopBar: React.FC = () => {
       <button
         type="button"
         onClick={openMagic}
+        data-tour="magic"
         className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-wp-accent py-[7px] pl-3 pr-3 text-[13px] font-semibold text-wp-on-accent cursor-pointer"
       >
         <Plus size={15} />

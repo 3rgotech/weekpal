@@ -66,6 +66,7 @@ const MobileTopBar: React.FC = () => {
         <button
           type="button"
           onClick={openMagic}
+          data-tour="magic"
           className="flex items-center gap-1 whitespace-nowrap rounded-full bg-wp-accent py-[7px] pl-2.5 pr-3 text-[13px] font-semibold text-wp-on-accent cursor-pointer"
         >
           <Plus size={15} />

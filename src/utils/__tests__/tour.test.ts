@@ -4,6 +4,7 @@ import {
     TOUR_VERSION,
     VERTICAL_TOUR,
     presentSteps,
+    stepsSince,
     tourFor,
     whenReady,
 } from "../tour";
@@ -104,5 +105,46 @@ describe("the version", () => {
         // `UpdateSettingsRequest` caps it at 100. A client shipping a number the server refuses
         // would run the tour on every single load and never be able to record that it had.
         expect(TOUR_VERSION).toBeLessThanOrEqual(100);
+    });
+});
+
+describe("the quick add step", () => {
+    it("comes after the places a task can go, and is on both boards", () => {
+        const wide = HORIZONTAL_TOUR.map((step) => step.key);
+
+        expect(wide.indexOf("magic")).toBeGreaterThan(wide.indexOf("buckets"));
+        expect(wide.indexOf("magic")).toBeLessThan(wide.indexOf("leftovers"));
+        expect(VERTICAL_TOUR.map((step) => step.key)).toContain("magic_phone");
+    });
+
+    it("names the shortcut on the wide board only", () => {
+        const wide = HORIZONTAL_TOUR.find((step) => step.key === "magic");
+        const phone = VERTICAL_TOUR.find((step) => step.key === "magic_phone");
+
+        expect(wide?.values?.().shortcut).toMatch(/^(⌘K|Ctrl\+K)$/);
+        expect(phone?.values).toBeUndefined();
+    });
+});
+
+describe("what somebody who saw an earlier tour is shown", () => {
+    it("is everything when they saw nothing", () => {
+        expect(stepsSince(HORIZONTAL_TOUR, 0)).toBe(HORIZONTAL_TOUR);
+        expect(stepsSince(VERTICAL_TOUR, 0)).toBe(VERTICAL_TOUR);
+    });
+
+    it("is only the steps added since, on both boards", () => {
+        expect(stepsSince(HORIZONTAL_TOUR, 1).map((step) => step.key)).toEqual(["magic"]);
+        expect(stepsSince(VERTICAL_TOUR, 1).map((step) => step.key)).toEqual(["magic_phone"]);
+    });
+
+    it("is nothing once they have seen the current version", () => {
+        expect(stepsSince(HORIZONTAL_TOUR, TOUR_VERSION)).toEqual([]);
+        expect(stepsSince(VERTICAL_TOUR, TOUR_VERSION)).toEqual([]);
+    });
+
+    it("never dates a step after the version it ships in", () => {
+        for (const step of [...HORIZONTAL_TOUR, ...VERTICAL_TOUR]) {
+            expect(step.since ?? 1).toBeLessThanOrEqual(TOUR_VERSION);
+        }
     });
 });

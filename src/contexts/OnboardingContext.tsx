@@ -3,7 +3,7 @@ import { driver, type Driver } from "driver.js";
 import { useTranslation } from "react-i18next";
 import { useSettings } from "./SettingsContext";
 import { useVerticalLayout } from "../utils/layout";
-import { TOUR_VERSION, presentSteps, tourFor, whenReady } from "../utils/tour";
+import { TOUR_VERSION, presentSteps, stepsSince, tourFor, whenReady } from "../utils/tour";
 
 /** Idle before it has decided; waiting for the board to draw; running; or over for this session. */
 type TourState = "idle" | "waiting" | "running" | "done";
@@ -65,6 +65,11 @@ const OnboardingProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const [state, setState] = useState<TourState>("idle");
     const instance = useRef<Driver | null>(null);
+    // Set when somebody asks for the tour by name: they get all of it, not what they missed.
+    const replay = useRef(false);
+
+    /** The steps this run shows: everything, or only what is newer than the tour they finished. */
+    const stepsToShow = () => stepsSince(tourFor(vertical), replay.current ? 0 : settings.onboardingVersion);
 
     /*
      * Whether to offer it at all.
@@ -117,7 +122,7 @@ const OnboardingProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         // Only the steps whose target is on the page. The review button, the feedback button and
         // the share button are each conditional, and a spotlight on nothing is worse than a
         // missing step.
-        const steps = presentSteps(tourFor(vertical));
+        const steps = presentSteps(stepsToShow());
 
         if (steps.length === 0) {
             setState("done");
@@ -140,7 +145,7 @@ const OnboardingProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
                 element: step.target,
                 popover: {
                     title: t(`tour.${step.key}.title`),
-                    description: t(`tour.${step.key}.body`),
+                    description: t(`tour.${step.key}.body`, step.values?.()),
                     side: step.side,
                     align: step.align,
                 },
@@ -182,7 +187,7 @@ const OnboardingProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         let cancelled = false;
 
-        void whenReady(tourFor(vertical)).then((ready) => {
+        void whenReady(stepsToShow()).then((ready) => {
             if (cancelled) {
                 return;
             }
@@ -235,6 +240,8 @@ const OnboardingProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const startTour = useCallback(() => {
         instance.current?.destroy();
         instance.current = null;
+
+        replay.current = true;
 
         // Straight to `waiting`, bypassing the version check: this is somebody asking for it by
         // name, and they have plainly already seen it.
