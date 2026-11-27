@@ -6,6 +6,7 @@ import { IFeedbackAdapter } from "../types";
 import { Diagnostics, collectDiagnostics } from "../utils/diagnostics";
 import { useData } from "../contexts/DataContext";
 import { useCalendar } from "../contexts/CalendarContext";
+import useVisualViewportHeight from "../utils/useVisualViewportHeight";
 
 interface FeedbackModalProps {
     adapter: IFeedbackAdapter | null;
@@ -34,6 +35,8 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ adapter, isOpen, onOpenCh
     const { t } = useTranslation();
     const { taskStore } = useData();
     const { currentWeek } = useCalendar();
+    // Where the keyboard has shrunk the visible area, the dialog is capped to it, so Send stays reachable.
+    const visualViewportHeight = useVisualViewportHeight();
 
     const [kind, setKind] = useState<"bug" | "idea">("bug");
     const [message, setMessage] = useState("");
@@ -91,12 +94,15 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ adapter, isOpen, onOpenCh
         <Modal isOpen={isOpen} onOpenChange={onOpenChange}>
             <Modal.Backdrop>
                 <Modal.Container size="sm">
-                    <Modal.Dialog>
+                    <Modal.Dialog
+                        className="flex flex-col"
+                        style={visualViewportHeight ? { maxHeight: visualViewportHeight - DIALOG_MARGIN } : undefined}
+                    >
                         <Modal.Header>
                             <Modal.Heading>{t("feedback.title")}</Modal.Heading>
                         </Modal.Header>
 
-                        <Modal.Body className="flex flex-col gap-4">
+                        <Modal.Body className="flex flex-col gap-4 overflow-y-auto min-h-0">
                             {sent ? (
                                 <p className="text-sm text-wp-fg-secondary">{t("feedback.thanks")}</p>
                             ) : (
@@ -184,6 +190,9 @@ const FeedbackModal: React.FC<FeedbackModalProps> = ({ adapter, isOpen, onOpenCh
     );
 };
 
+/** Room left around the dialog inside the visible area, in px. */
+const DIALOG_MARGIN = 16;
+
 /** How long the message box stays out of reach on a touch screen after the dialog opens. */
 const FOCUS_LOCK_MS = 300;
 
@@ -254,6 +263,12 @@ const MessageField: React.FC<MessageFieldProps> = ({ value, onChange, label, pla
                 autoCorrect="on"
                 autoCapitalize="sentences"
                 spellCheck
+                onFocus={(event) => {
+                    // The keyboard takes a moment to rise; scroll once the visible area has shrunk.
+                    const box = event.currentTarget;
+
+                    setTimeout(() => box.scrollIntoView?.({ block: "nearest" }), FOCUS_SCROLL_MS);
+                }}
                 onInput={(event) => onChange(event.currentTarget.innerText ?? event.currentTarget.textContent ?? "")}
                 className={clsx(
                     "w-full min-h-[7.5rem] px-2 py-1.5 text-sm rounded-md border border-wp-border-strong bg-wp-input",
@@ -270,6 +285,9 @@ const MessageField: React.FC<MessageFieldProps> = ({ value, onChange, label, pla
         </div>
     );
 };
+
+/** Long enough for the keyboard's animation and the viewport resize that follows it. */
+const FOCUS_SCROLL_MS = 350;
 
 /** A mouse or trackpad, where focusing a field costs nothing. A touch screen opens a keyboard. */
 function prefersAutoFocus(): boolean {
