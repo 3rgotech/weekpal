@@ -47,7 +47,9 @@ beforeEach(() => {
 });
 
 describe("the strike on a day's date", () => {
-    const struck = () => document.querySelectorAll(".line-through");
+    // Tuesday's date only: an empty day that is already over is struck too, which Tuesday may be.
+    const tuesday = now.startOf("isoWeek").add(1, "day").format("D");
+    const struck = () => Array.from(document.querySelectorAll(".line-through")).filter((el) => el.textContent === tuesday);
 
     it("marks a day whose tasks are all done", () => {
         data.tasks = [weekly("2", { completedAt: now })];

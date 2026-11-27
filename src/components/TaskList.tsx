@@ -166,7 +166,7 @@ const TaskList: React.FC<TaskProps> = ({
    * looking at are. Undated buckets are excluded — "Some day is done" is not a thing that can be
    * true, and the mark is about a day having been got through.
    */
-  const dayIsDone = isDay && isDayDone(allTasks, dayOfWeek);
+  const dayIsDone = isDay && isDayDone(allTasks, dayOfWeek, dateOf(dayOfWeek), dayjs());
   const hostRef = useRef<HTMLDivElement>(null);
   const strikeHeight = useContentHeight(hostRef, scrollRef, dayIsDone);
 

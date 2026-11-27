@@ -70,7 +70,7 @@ const DayNav: React.FC<DayNavProps> = ({ visibleDay, onSelect }) => {
    * is the overflow the other columns drain into rather than a day anyone gets through.
    */
   const isDone = (day: DayOfWeek): boolean =>
-    day !== "0" && day !== "someday" && isDayDone(allTasks, day);
+    day !== "0" && day !== "someday" && isDayDone(allTasks, day, dateOf(day), today);
 
   const isBucket = (day: DayOfWeek): boolean => day === "0" || day === "someday";
 

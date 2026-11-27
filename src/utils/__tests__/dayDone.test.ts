@@ -31,9 +31,26 @@ describe("a finished day", () => {
         expect(isDayDone([done(1), task(2)], "2")).toBe(false);
     });
 
-    it("is never an empty day", () => {
-        // A day with nothing in it has not been finished, it has been unused — and most people's
-        // Saturday would otherwise arrive pre-congratulated.
+    it("is an empty day that is already over", () => {
+        const today = dayjs("2026-09-10");
+
+        expect(isDayDone([], "2", today.subtract(1, "day"), today)).toBe(true);
+    });
+
+    it("is not an empty day that is today", () => {
+        const today = dayjs("2026-09-10");
+
+        expect(isDayDone([], "2", today, today)).toBe(false);
+    });
+
+    it("is not an empty day that is still ahead", () => {
+        // Most people's Saturday would otherwise arrive pre-congratulated.
+        const today = dayjs("2026-09-10");
+
+        expect(isDayDone([], "2", today.add(1, "day"), today)).toBe(false);
+    });
+
+    it("is not an empty day with no date", () => {
         expect(isDayDone([], "2")).toBe(false);
     });
 
