@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@jest/globals";
 import { SomedayTask, WeeklyTask } from "../../data/task";
-import { boardOrder, deferTarget, isTypingTarget, nextTask } from "../shortcuts";
+import { SHORTCUTS, boardOrder, deferTarget, isMagicShortcut, isTypingTarget, magicShortcutLabel, nextTask } from "../shortcuts";
 import { boardDayOrder, weekLayout } from "../week";
 
 const weekly = (title: string, dayOfWeek: string, order: number) =>
@@ -124,5 +124,25 @@ describe("keystrokes that belong to something else", () => {
     it("acts on the board otherwise", () => {
         expect(isTypingTarget(document.createElement("div"))).toBe(false);
         expect(isTypingTarget(null)).toBe(false);
+    });
+});
+
+describe("the quick add shortcut", () => {
+    const key = (init: Partial<KeyboardEvent>) => ({
+        key: "k", metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, ...init,
+    });
+
+    it("is Cmd+K or Ctrl+K and nothing else", () => {
+        expect(isMagicShortcut(key({ metaKey: true }))).toBe(true);
+        expect(isMagicShortcut(key({ ctrlKey: true, key: "K" }))).toBe(true);
+        expect(isMagicShortcut(key({}))).toBe(false);
+        expect(isMagicShortcut(key({ ctrlKey: true, shiftKey: true }))).toBe(false);
+        expect(isMagicShortcut(key({ metaKey: true, altKey: true }))).toBe(false);
+        expect(isMagicShortcut(key({ ctrlKey: true, key: "j" }))).toBe(false);
+    });
+
+    it("is listed in the help sheet under this machine's modifier", () => {
+        expect(magicShortcutLabel()).toMatch(/^(⌘K|Ctrl\+K)$/);
+        expect(SHORTCUTS).toContainEqual({ keys: [magicShortcutLabel()], description: "shortcuts.magic" });
     });
 });

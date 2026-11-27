@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Plus } from "lucide-react";
 import Logo from "./Logo";
 import WeekSelector from "./WeekSelector";
 import CategoryFilter from "./CategoryFilter";
@@ -21,6 +22,8 @@ import AvoidanceReportModal from "./AvoidanceReportModal";
 import FeedbackModal from "./FeedbackModal";
 import { useAccount } from "../contexts/AccountContext";
 import { useShortcuts } from "../contexts/ShortcutsContext";
+import { useMagicAdd } from "../contexts/MagicAddContext";
+import { magicShortcutLabel } from "../utils/shortcuts";
 
 const TopBar: React.FC = () => {
   const { openSettingsModal } = useSettings();
@@ -29,6 +32,7 @@ const TopBar: React.FC = () => {
   const { subscribed } = useAccount();
   const { canInstall, needsManualSteps, install } = useInstallPrompt();
   const { openHelp, setLeftoversOpen } = useShortcuts();
+  const { open: openMagic } = useMagicAdd();
   const [installSteps, setInstallSteps] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [avoidanceOpen, setAvoidanceOpen] = useState(false);
@@ -48,7 +52,7 @@ const TopBar: React.FC = () => {
   const { accountUrl, signupUrl, loginUrl } = getEnvConfig();
 
   return (
-    <div className="flex items-center justify-between gap-4 w-full shrink-0 h-[calc(60px+env(safe-area-inset-top))] px-3 xl:px-5 bg-wp-chrome border-b border-wp-border pt-[env(safe-area-inset-top)]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-4 w-full shrink-0 h-[calc(60px+env(safe-area-inset-top))] px-3 xl:px-5 bg-wp-chrome border-b border-wp-border pt-[env(safe-area-inset-top)]">
       {/* `min-w-0` so the week label and sync chip give way rather than pushing the buttons off
           the right edge, which is what a tablet-width bar did. */}
       <div className="flex items-center gap-3 xl:gap-4 min-w-0">
@@ -57,7 +61,22 @@ const TopBar: React.FC = () => {
         <WeekSelector />
         <SyncStatusIndicator className="shrink-0" />
       </div>
-      <div className="flex items-center gap-3 shrink-0">
+      {/* The middle of the bar, which used to be empty: adding is what the board is for. The
+          outer columns are equal while the right-hand group fits, which keeps this centred; when
+          it does not, the left column gives way first and the pill only moves off centre. The
+          key hint goes at narrow widths, the pill keeps its words. */}
+      <button
+        type="button"
+        onClick={openMagic}
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-wp-accent py-[7px] pl-3 pr-3 text-[13px] font-semibold text-wp-on-accent cursor-pointer"
+      >
+        <Plus size={15} />
+        {t("actions.add_task")}
+        <kbd className="hidden lg:inline-block rounded-sm bg-white/20 px-1.5 text-[11px] font-mono font-medium leading-4">
+          {magicShortcutLabel()}
+        </kbd>
+      </button>
+      <div className="flex items-center justify-self-end gap-3 shrink-0">
         <Tooltip>
           <Tooltip.Trigger>
             <CategoryFilter />

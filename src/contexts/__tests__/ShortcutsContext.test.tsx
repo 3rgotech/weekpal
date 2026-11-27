@@ -47,6 +47,9 @@ const calendar = {
 jest.mock("../CalendarContext", () => ({ useCalendar: () => calendar }));
 jest.mock("../TaskModalContext", () => ({ useTaskModal: () => modal }));
 
+const magic = { isOpen: false, open: jest.fn(), close: jest.fn() };
+jest.mock("../MagicAddContext", () => ({ useMagicAdd: () => magic }));
+
 let vertical = false;
 jest.mock("../../utils/layout", () => ({ useVerticalLayout: () => vertical }));
 
@@ -72,6 +75,7 @@ beforeEach(() => {
     jest.clearAllMocks();
     settings.showCompletedTasks = true;
     modal.isOpen = false;
+    magic.isOpen = false;
 });
 
 describe("keyboard control of the board", () => {
@@ -207,6 +211,67 @@ describe("keyboard control of the board", () => {
         press("j");
 
         expect(active()).toBe("b");
+    });
+});
+
+describe("quick add", () => {
+    it("opens on Ctrl+K and on Cmd+K, and keeps the browser's own binding away", () => {
+        board([]);
+
+        const ctrl = new KeyboardEvent("keydown", { key: "k", ctrlKey: true, cancelable: true });
+        window.dispatchEvent(ctrl);
+        const meta = new KeyboardEvent("keydown", { key: "K", metaKey: true, cancelable: true });
+        window.dispatchEvent(meta);
+
+        expect(magic.open).toHaveBeenCalledTimes(2);
+        expect(ctrl.defaultPrevented).toBe(true);
+        expect(meta.defaultPrevented).toBe(true);
+    });
+
+    it("opens from inside a text field", () => {
+        board([]);
+        const input = document.createElement("input");
+        document.body.appendChild(input);
+
+        fireEvent.keyDown(input, { key: "k", ctrlKey: true });
+
+        expect(magic.open).toHaveBeenCalledTimes(1);
+        input.remove();
+    });
+
+    it("does not open over the task modal", () => {
+        modal.isOpen = true;
+        board([]);
+        fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+
+        expect(magic.open).not.toHaveBeenCalled();
+    });
+
+    it("does not open over itself", () => {
+        magic.isOpen = true;
+        board([]);
+        fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+
+        expect(magic.open).not.toHaveBeenCalled();
+    });
+
+    it("ignores other combinations with K, and plain k keeps selecting", () => {
+        board([weekly("a", "1", 0), weekly("b", "2", 0)]);
+        fireEvent.keyDown(window, { key: "k", ctrlKey: true, shiftKey: true });
+        fireEvent.keyDown(window, { key: "k", metaKey: true, altKey: true });
+        press("k");
+
+        expect(magic.open).not.toHaveBeenCalled();
+        expect(active()).toBe("b");
+    });
+
+    it("silences the single-key shortcuts while it is open", () => {
+        magic.isOpen = true;
+        board([weekly("a", "1", 0)]);
+
+        press("j");
+
+        expect(active()).toBe("none");
     });
 });
 

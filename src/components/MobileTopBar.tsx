@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Dropdown, Label, Separator } from "@heroui/react";
 import clsx from "clsx";
-import { Bug, CalendarDays, CalendarOff, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, Eye, EyeOff, Folder, Inbox, LogIn, Menu as MenuIcon, Printer, RotateCw, Settings, User, UserPlus } from "lucide-react";
+import { Bug, CalendarDays, CalendarOff, ChevronDown, ChevronsDownUp, ChevronsUpDown, Download, Eye, EyeOff, Folder, Inbox, LogIn, Menu as MenuIcon, Plus, Printer, RotateCw, Settings, User, UserPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Logo from "./Logo";
 import SyncStatusIndicator from "./SyncStatusIndicator";
@@ -16,6 +16,7 @@ import InstallModal from "./InstallModal";
 import FeedbackModal from "./FeedbackModal";
 import ProjectSheet from "./ProjectSheet";
 import { useShortcuts } from "../contexts/ShortcutsContext";
+import { useMagicAdd } from "../contexts/MagicAddContext";
 import { MENU_HINT_CLASS, MENU_ICON_CLASS, MENU_POPOVER_CLASS, MENU_ROW_CLASS, MENU_SEPARATOR_CLASS } from "../utils/menu";
 
 
@@ -32,6 +33,7 @@ const MobileTopBar: React.FC = () => {
   const { leftovers, feedbackAdapter, reloadBoard } = useData();
   const { canInstall, needsManualSteps, install } = useInstallPrompt();
   const { setLeftoversOpen, projectSheetOpen, setProjectSheetOpen } = useShortcuts();
+  const { open: openMagic } = useMagicAdd();
   const [installSteps, setInstallSteps] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,6 +61,16 @@ const MobileTopBar: React.FC = () => {
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
+        {/* The way into quick add on a phone, where there is no ⌘K. A pill rather than a bare
+            plus: the board's rows already carry their own plus, and this one adds to any day. */}
+        <button
+          type="button"
+          onClick={openMagic}
+          className="flex items-center gap-1 whitespace-nowrap rounded-full bg-wp-accent py-[7px] pl-2.5 pr-3 text-[13px] font-semibold text-wp-on-accent cursor-pointer"
+        >
+          <Plus size={15} />
+          {t("actions.add_task")}
+        </button>
         <IconButton
           icon="refresh"
           onClick={refresh}

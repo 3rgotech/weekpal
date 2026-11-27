@@ -6,7 +6,8 @@ import { useTaskModal } from "./TaskModalContext";
 import Task from "../data/task";
 import LeftoverReview from "../components/LeftoverReview";
 import ShortcutsHelp from "../components/ShortcutsHelp";
-import { boardOrder, deferTarget, isTypingTarget, nextTask } from "../utils/shortcuts";
+import { boardOrder, deferTarget, isMagicShortcut, isTypingTarget, nextTask } from "../utils/shortcuts";
+import { useMagicAdd } from "./MagicAddContext";
 import { chipForKey } from "../utils/batchEstimate";
 import { boardDayOrder } from "../utils/week";
 import { useVerticalLayout } from "../utils/layout";
@@ -54,6 +55,7 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { settings, updateSettings } = useSettings();
     const { currentWeek, layout, goToPreviousWeek, goToNextWeek, goToToday } = useCalendar();
     const { openNewTask, isOpen: taskModalIsOpen } = useTaskModal();
+    const { isOpen: magicIsOpen, open: openMagic } = useMagicAdd();
 
     const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
     const [helpOpen, setHelpOpen] = useState(false);
@@ -103,6 +105,18 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         };
 
         const onKeyDown = (event: KeyboardEvent) => {
+            // ⌘K / Ctrl+K opens quick add, from anywhere — inside a text field too, which is the
+            // point of a capture shortcut. It is the one modified key this listener takes, and it
+            // stands down while any dialog is up, so it never opens one on top of another.
+            if (isMagicShortcut(event)) {
+                if (!(helpOpen || taskModalIsOpen || magicIsOpen || leftoversOpen || projectSheetOpen)) {
+                    event.preventDefault();
+                    openMagic();
+                }
+
+                return;
+            }
+
             // Ctrl/⌘/Alt combinations belong to the browser and the operating system — printing
             // among them, which is why the sheet names ⌘P rather than binding it.
             if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -133,7 +147,7 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
             }
 
             // While a dialog is up, the board is not what the keys are aimed at.
-            if (helpOpen || taskModalIsOpen || leftoversOpen || projectSheetOpen) {
+            if (helpOpen || taskModalIsOpen || magicIsOpen || leftoversOpen || projectSheetOpen) {
                 return;
             }
 
@@ -260,6 +274,8 @@ const ShortcutsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         activeTaskId,
         helpOpen,
         taskModalIsOpen,
+        magicIsOpen,
+        openMagic,
         leftoversOpen,
         projectsOpen,
         projectSheetOpen,

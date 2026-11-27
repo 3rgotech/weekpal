@@ -98,11 +98,25 @@ export function isTypingTarget(target: EventTarget | null): boolean {
  * guessed.
  */
 export function printShortcutLabel(): string {
+    return modifierLabel("P");
+}
+
+/** How this machine spells the quick-add shortcut: ⌘K on a Mac, Ctrl+K elsewhere. */
+export function magicShortcutLabel(): string {
+    return modifierLabel("K");
+}
+
+function modifierLabel(letter: string): string {
     const platform = typeof navigator === "undefined"
         ? ""
         : `${(navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ?? ""} ${navigator.userAgent}`;
 
-    return /mac|iphone|ipad|ipod/i.test(platform) ? "⌘P" : "Ctrl+P";
+    return /mac|iphone|ipad|ipod/i.test(platform) ? `⌘${letter}` : `Ctrl+${letter}`;
+}
+
+/** Whether a keystroke is the quick-add shortcut: ⌘K or Ctrl+K, with nothing else held. */
+export function isMagicShortcut(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): boolean {
+    return (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k";
 }
 
 /** What the help sheet lists, in the order it lists them. */
@@ -112,6 +126,7 @@ export const SHORTCUTS: Array<{ keys: string[]; description: string }> = [
     { keys: ["space"], description: "shortcuts.complete" },
     { keys: ["d"], description: "shortcuts.defer" },
     { keys: ["n"], description: "shortcuts.new" },
+    { keys: [magicShortcutLabel()], description: "shortcuts.magic" },
     { keys: ["c"], description: "shortcuts.category" },
     { keys: ["v"], description: "shortcuts.completed_tasks" },
     { keys: ["i"], description: "shortcuts.inbox" },

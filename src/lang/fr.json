@@ -372,6 +372,7 @@
     "complete": "Terminer la tâche sélectionnée, ou la rouvrir",
     "defer": "La repousser au jour suivant, ou à Un jour",
     "new": "Ajouter une tâche au jour sélectionné",
+    "magic": "Ajouter une tâche depuis n'importe où (ajout rapide)",
     "category": "Se concentrer sur sa catégorie, ou quitter le focus",
     "help": "Afficher cette liste",
     "escape": "Fermer cette liste, ou quitter le focus",
@@ -382,6 +383,27 @@
     "today": "Revenir à cette semaine",
     "print": "Imprimer la semaine (raccourci du navigateur)",
     "estimate": "Choisir une estimation, pendant l'estimation d'une journée"
+  },
+  "magic": {
+    "open": "Ajout rapide",
+    "title": "Ajouter une tâche en un coup",
+    "placeholder": "Appeler le dentiste vendredi",
+    "hint": "Ajoutez un jour (vendredi, lundi prochain, 15 déc, un jour, cette semaine, semaine prochaine) et une catégorie à la fin, ou utilisez @jour et #catégorie. Vous pouvez aussi écrire jour:vendredi cat:travail.",
+    "default_target": "Cette semaine",
+    "next_week": "Semaine prochaine",
+    "remove": "Retirer {{label}}",
+    "categories": "Catégories",
+    "create": "Ajouter la tâche",
+    "keywords": {
+      "today": "aujourd'hui|aujourd’hui",
+      "tomorrow": "demain",
+      "next": "prochain",
+      "someday": "un jour|plus tard",
+      "this_week": "cette semaine",
+      "next_week": "semaine prochaine|semaine suivante|prochaine semaine",
+      "date": "jour",
+      "category": "cat|categorie|catégorie"
+    }
   },
   "install": {
     "title": "Ajouter WeekPal à votre écran d'accueil",

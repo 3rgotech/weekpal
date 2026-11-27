@@ -372,6 +372,7 @@
     "complete": "Tick the selected task off, or put it back",
     "defer": "Push it to the next day, or to Some day",
     "new": "Add a task to the selected day",
+    "magic": "Add a task from anywhere (quick add)",
     "category": "Focus its category, and leave focus again",
     "help": "Show this list",
     "escape": "Close this list, or leave category focus",
@@ -382,6 +383,27 @@
     "today": "Back to this week",
     "print": "Print the week (your browser's own)",
     "estimate": "Set an estimate, while estimating a day"
+  },
+  "magic": {
+    "open": "Quick add",
+    "title": "Quick add a task",
+    "placeholder": "Call the dentist friday",
+    "hint": "Add a day (friday, next monday, dec 15, someday, this week, next week) and a category at the end, or use @day and #category. You can also write date:friday cat:work.",
+    "default_target": "This week",
+    "next_week": "Next week",
+    "remove": "Remove {{label}}",
+    "categories": "Categories",
+    "create": "Add task",
+    "keywords": {
+      "today": "today",
+      "tomorrow": "tomorrow",
+      "next": "next",
+      "someday": "someday|some day",
+      "this_week": "this week|thisweek",
+      "next_week": "next week|nextweek",
+      "date": "date",
+      "category": "cat|category"
+    }
   },
   "install": {
     "title": "Add WeekPal to your home screen",

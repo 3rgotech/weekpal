@@ -4,6 +4,7 @@ import TopBar from "./components/TopBar";
 import MainContent from "./MainContent";
 import { TaskModalProvider } from "./contexts/TaskModalContext";
 import { ShortcutsProvider } from "./contexts/ShortcutsContext";
+import { MagicAddProvider } from "./contexts/MagicAddContext";
 import { ChangelogProvider } from "./contexts/ChangelogContext";
 import { OnboardingProvider } from "./contexts/OnboardingContext";
 import CannotLoadTheApp from "./CannotLoadTheApp";
@@ -211,6 +212,7 @@ function App() {
                 {/* Above the shortcuts, which is where the Leftover Review lives: closing the
                     review is what may raise the one Pro teaser. */}
                 <ProTeaserProvider proUrl={getEnvConfig().proUrl}>
+                <MagicAddProvider>
                 <ShortcutsProvider>
                   {/* Inside the shortcuts, not outside: the release notes give way to the
                       leftover review, which lets itself in on the same load and whose open state
@@ -273,6 +275,7 @@ function App() {
                 <PrintSheet />
                 </ChangelogProvider>
                 </ShortcutsProvider>
+                </MagicAddProvider>
                 </ProTeaserProvider>
               </TaskModalProvider>
             </DataProvider>
