@@ -39,6 +39,7 @@ import { calendarsChangedElsewhere, noteCalendarsVersion } from "./utils/calenda
 import { startMonitoring } from "./utils/monitoring";
 import { ProTeaserProvider } from "./contexts/ProTeaserContext";
 import ProTeaserBar from "./components/ProTeaserBar";
+import { markReturning, redirectReturningGuest } from "./utils/returningUser";
 
 // Extend Window interface to include API_URL
 declare global {
@@ -62,7 +63,20 @@ function App() {
   // During render, not in an effect: child effects run before the parent's, so configuring this
   // in `useEffect` left `SyncStatusIndicator` probing before it knew where the API was — and
   // silently treating the board as reachable because no URL was set.
-  useMemo(() => {
+  const redirecting = useMemo(() => {
+    // A returning visitor who is logged out goes to the login page, not to the demo. Before
+    // anything is configured or seeded, and without touching the local database.
+    const boot = getEnvConfig();
+    if (boot.apiKey && boot.dataSource === "api") {
+      markReturning();
+    } else if (
+      boot.dataSource === "demo"
+      && !boot.apiKey
+      && redirectReturningGuest({ isOnline: navigator.onLine, loginUrl: boot.loginUrl })
+    ) {
+      return true;
+    }
+
     // First, so a failure in anything below is reported. Not at module load: the host page sets
     // its window globals after the bundle's script tag has run.
     startMonitoring();
@@ -88,6 +102,8 @@ function App() {
         calendarsChangedElsewhere(message.version);
       }
     });
+
+    return false;
   }, []);
 
   const [indexedDBAvailable, setIndexedDBAvailable] = useState(true);
@@ -121,6 +137,10 @@ function App() {
   const [showDemoModal, setShowDemoModal] = useState(false);
 
   useEffect(() => {
+    if (redirecting) {
+      return;
+    }
+
     if (!window.indexedDB) {
       setIndexedDBAvailable(false);
     }
@@ -166,6 +186,7 @@ function App() {
     }, 3000);
 
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The third box has just been ticked. A short beat on the finished state, so the last thing to
@@ -182,6 +203,10 @@ function App() {
       setSplashScreen(false);
     }
   }, [minSplashTimeElapsed, loading]);
+
+  if (redirecting) {
+    return null;
+  }
 
   return (
       !indexedDBAvailable ? (
