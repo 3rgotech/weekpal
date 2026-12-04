@@ -1,0 +1,6 @@
+# Never resolve a version published less than 7 days ago (value in minutes).
+minimumReleaseAge: 10080
+# The committed lockfile still holds versions younger than 7 days. Without this,
+# `pnpm install --frozen-lockfile` fails on them. Remove this line once the
+# lockfile is regenerated after 2026-12-10.
+trustLockfile: true
