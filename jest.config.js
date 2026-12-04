@@ -29,8 +29,9 @@ module.exports = {
   },
   // lucide-react, ky and uuid ship ESM only, so they have to be transformed rather than skipped like
   // the rest of node_modules — without it any component test that renders an icon, or any test
-  // that reaches an API adapter, fails to parse.
-  transformIgnorePatterns: ["/node_modules/(?!(lucide-react|ky|uuid)/)(?!.*\\.mjs$)"],
+  // that reaches an API adapter, fails to parse. The optional `.pnpm/<pkg>/node_modules/` segment
+  // covers the pnpm layout, where the real path of a package sits under node_modules/.pnpm.
+  transformIgnorePatterns: ["/node_modules/(?!(\\.pnpm/[^/]+/node_modules/)?(lucide-react|ky|uuid)/)(?!.*\\.mjs$)"],
   moduleNameMapper: {
     // HeroUI 3 is ESM-only and its `exports` map offers no `require` condition, so jest cannot
     // resolve it at all — and react-aria wants layout jsdom does not provide. One stand-in for
